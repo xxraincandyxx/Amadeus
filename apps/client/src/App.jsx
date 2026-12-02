@@ -853,7 +853,13 @@ function App() {
               ) : (
                 <div className="conversation-column">
                   {!runtime.timeline.length && !runtime.streamingText && (
-                    <Welcome session={activeSession} />
+                    <Welcome
+                      disabled={!serverOnline || busy || Boolean(draft.trim())}
+                      onPick={(prompt) => {
+                        setDraft(prompt);
+                        textareaRef.current?.focus();
+                      }}
+                    />
                   )}
                   {runtime.timeline.map((item) => <TimelineItem key={item.id} item={item} />)}
                   {runtime.thinking && (
@@ -1316,15 +1322,27 @@ function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCom
   );
 }
 
-function Welcome({ session }) {
+function Welcome({ disabled, onPick }) {
   const t = useTranslation();
+  const starters = [
+    { icon: Code, label: "Explore the codebase", detail: "Map architecture and important flows", prompt: "Walk me through the project structure and trace one important execution flow." },
+    { icon: TerminalWindow, label: "Build a feature", detail: "Plan, implement, test, and verify", prompt: "Help me plan and implement this feature: " },
+  ];
+
   return (
     <div className="welcome">
-      <h1>{t("What should we work on?")}</h1>
-      <p>{t("{name} can inspect your project, execute tools, and keep the entire conversation in this session.", { name: session.name })}</p>
-      <div className="starter-grid">
-        <button onClick={() => document.getElementById("agent-prompt")?.focus()}><Code /><span>{t("Explore the codebase")}</span></button>
-        <button onClick={() => document.getElementById("agent-prompt")?.focus()}><TerminalWindow /><span>{t("Build a feature")}</span></button>
+      <div className="welcome-inner">
+        <h1>{t("What should we work on?")}</h1>
+        <p>{t("Start with a suggestion or write your own request.")}</p>
+        <div className="starter-grid">
+          {starters.map(({ icon: Icon, label, detail, prompt }) => (
+            <button key={label} disabled={disabled} onClick={() => onPick(t(prompt))}>
+              <span className="starter-symbol"><Icon aria-hidden="true" /></span>
+              <span><strong>{t(label)}</strong><small>{t(detail)}</small></span>
+              <ArrowRight className="starter-arrow" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
