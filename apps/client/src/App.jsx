@@ -298,7 +298,6 @@ function App() {
       try {
         await api.health();
         if (cancelled) return;
-        setServerOnline(true);
         const config = await api.getConfig();
         if (cancelled) return;
         const currentWorkspace = rememberWorkspace(localStorage, config, api.baseUrl);
@@ -306,11 +305,15 @@ function App() {
         const preferredActiveId = loadWorkspaceActiveSession(localStorage, currentWorkspace.id)
           || localStorage.getItem("amadeus.activeSession");
         const available = await refreshSessions(preferredActiveId);
+        if (cancelled) return;
         if (!available.length) {
           const created = await api.createSession(t("Main Agent"), "default");
+          if (cancelled) return;
           setSessions([created]);
           setActiveId(created.id);
         }
+        setError("");
+        setServerOnline(true);
       } catch (caught) {
         if (!cancelled) {
           setServerOnline(false);
@@ -325,17 +328,22 @@ function App() {
   }, [refreshSessions, apiEpoch, t]);
 
   useEffect(() => {
+    let cancelled = false;
     const timer = window.setInterval(() => {
-      // While offline nothing else recovers the connection: probe health until
-      // the server answers, then flip back online so the SSE effect and the
-      // session poll resume.
-      if (!serverOnline) {
-        api.health().then(() => setServerOnline(true)).catch(() => undefined);
-        return;
+      if (serverOnline === false) {
+        api.health().then(() => {
+          if (cancelled) return;
+          setServerOnline(null);
+          setApiEpoch((value) => value + 1);
+        }).catch(() => undefined);
+      } else if (serverOnline) {
+        refreshSessions().catch(() => undefined);
       }
-      refreshSessions().catch(() => undefined);
     }, 2500);
-    return () => window.clearInterval(timer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [refreshSessions, serverOnline]);
 
   useEffect(() => {
