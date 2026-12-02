@@ -2373,22 +2373,16 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
                 self.input.insert_newline();
             }
             (KeyModifiers::CONTROL, KeyCode::Char('c' | 'C')) => {
-                if self.stream_rx.is_some() {
-                    self.cancel_stream(terminal)?;
-                } else if self.input.get_input().trim().is_empty() {
+                if self.input.get_input().trim().is_empty() {
                     self.should_quit = true;
                 } else {
                     self.input.clear();
                 }
             }
             (KeyModifiers::NONE, KeyCode::Esc) => {
-                if self.stream_rx.is_some() {
-                    self.cancel_stream(terminal)?;
-                } else {
-                    self.mode = AppMode::Normal;
-                    self.sidebar = None;
-                    self.messages.collapse_all_tools();
-                }
+                self.mode = AppMode::Normal;
+                self.sidebar = None;
+                self.messages.collapse_all_tools();
             }
             (KeyModifiers::NONE, KeyCode::Tab) => {
                 if self.stream_rx.is_none() {
@@ -2599,14 +2593,14 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         match (key.modifiers, key.code) {
             (KeyModifiers::CONTROL, KeyCode::Char('c' | 'C')) => {
                 if self.input.get_input().trim().is_empty() {
-                    self.cancel_stream(terminal)?;
+                    self.cancel_stream(terminal).await?;
                 } else {
                     self.input.clear();
                 }
             }
             (KeyModifiers::NONE, KeyCode::Esc) => {
                 if self.input.get_input().trim().is_empty() {
-                    self.cancel_stream(terminal)?;
+                    self.cancel_stream(terminal).await?;
                 } else {
                     self.input.clear();
                 }
@@ -2705,23 +2699,20 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         Ok(())
     }
 
-    fn cancel_stream(
+    async fn cancel_stream(
         &mut self,
         terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
     ) -> Result<()> {
         if let Some(handle) = self.stream_abort.take() {
             handle.abort();
+            let _ = handle.await;
         }
         self.stream_rx = None;
 
         self.flush_completed_tool_group(terminal, true)?;
-        self.finalize_streaming_state(
-            terminal,
-            true,
-            Some(crate::ui::i18n::text("status.cancelled")),
-        )?;
-        self.messages
-            .finalize_assistant(std::mem::take(&mut self.current_text));
+        let notice = crate::ui::i18n::text("status.cancelled");
+        self.finalize_streaming_state(terminal, true, Some(notice))?;
+        self.record_interrupted_response(notice).await;
         self.clear_tool_monitor();
         self.loading_indicator
             .set_streaming_state(StreamingState::Idle);
@@ -2729,6 +2720,26 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         self.input.set_status_hint(None);
         self.restore_input_focus();
         Ok(())
+    }
+
+    async fn record_interrupted_response(&mut self, notice: &str) {
+        let interrupted = std::mem::take(&mut self.current_text);
+        {
+            let history = self.agent.history();
+            let mut history = history.write().await;
+            if history.last().is_some_and(|message| message.role == "user") {
+                history.push(crate::agent::messages::Message::assistant(vec![
+                    crate::agent::messages::ContentBlock::Text {
+                        text: interrupted.clone(),
+                    },
+                ]));
+            }
+        }
+        if self.parent_request_id.is_some() {
+            self.last_error = Some(notice.to_owned());
+            self.last_result_text = Some(interrupted.clone());
+        }
+        self.messages.finalize_assistant(interrupted);
     }
 
     fn toggle_sidebar(&mut self, kind: SidebarKind) {
@@ -3083,7 +3094,11 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         self.sync_activity_chrome();
 
         let agent = self.agent.clone();
-        let prompt = trimmed.to_string();
+        agent
+            .history()
+            .write()
+            .await
+            .push(crate::agent::messages::Message::user(trimmed));
 
         // Create approval channels for this stream
         let (channels, approval_handle) = create_approval_channels();
@@ -3092,13 +3107,6 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
 
         let (tx, rx) = mpsc::channel(64);
         let handle = tokio::spawn(async move {
-            // Add to history first
-            {
-                let history_arc = agent.history();
-                let mut history = history_arc.write().await;
-                history.push(crate::agent::messages::Message::user(&prompt));
-            }
-
             let mut stream = agent.run_stream_with_approval(Some(channels));
             while let Some(event) = stream.next().await {
                 match event {
@@ -3794,7 +3802,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                 }
             }
             (KeyModifiers::CONTROL, KeyCode::Backspace) => {
-                self.close_active_session(terminal)?;
+                self.close_active_session();
                 return Ok(true);
             }
             _ => {}
@@ -3802,15 +3810,12 @@ impl<C: LLMClient + Clone + 'static> App<C> {
         Ok(false)
     }
 
-    fn close_active_session(
-        &mut self,
-        terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
-    ) -> Result<()> {
+    fn close_active_session(&mut self) {
         if self.sessions.len() <= 1 {
             self.active_session_mut()
                 .footer
                 .set_status_message("Cannot close root session");
-            return Ok(());
+            return;
         }
 
         let idx = self.active_idx;
@@ -3820,7 +3825,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
             self.active_session_mut()
                 .footer
                 .set_status_message("Cannot close root session");
-            return Ok(());
+            return;
         }
 
         if self.sessions[idx].stream_rx.is_some() {
@@ -3835,7 +3840,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                 self.active_session_mut()
                     .footer
                     .set_status_message("Press ctrl+backspace again to close running session");
-                return Ok(());
+                return;
             }
         }
 
@@ -3843,10 +3848,9 @@ impl<C: LLMClient + Clone + 'static> App<C> {
 
         let was_running = self.sessions[idx].stream_rx.is_some();
         if was_running {
-            self.sessions[idx].cancel_stream(terminal)?;
-        }
-
-        if was_running {
+            if let Some(task) = self.sessions[idx].stream_abort.take() {
+                task.abort();
+            }
             if let (Some(parent_idx), Some(request_id)) = (
                 self.sessions[idx].parent_session_id,
                 self.sessions[idx].parent_request_id.clone(),
@@ -3894,7 +3898,6 @@ impl<C: LLMClient + Clone + 'static> App<C> {
         };
 
         self.switch_session(next_idx);
-        Ok(())
     }
 
     fn handle_session_action(&mut self, action: SessionAction, parent_idx: usize) -> Result<()> {
@@ -4058,7 +4061,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
             let is_error = child.last_error.is_some();
             (
                 child.parent_session_id,
-                child.parent_request_id.clone(),
+                child.parent_request_id.take(),
                 summary,
                 is_error,
             )
@@ -4231,6 +4234,11 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                             }
                             session.should_quit
                         };
+                        if was_streaming && self.sessions[active_idx].stream_rx.is_none()
+                            && self.sessions[active_idx].parent_request_id.is_some()
+                        {
+                            self.complete_child_session(active_idx).await;
+                        }
                         if needs_new_agent {
                             self.spawn_new_session()?;
                             self.finish_session_switch(&mut terminal)?;

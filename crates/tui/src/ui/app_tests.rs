@@ -1327,3 +1327,28 @@ fn interrupted_response_replays_partial_text_and_error_once() {
     assert_eq!(transcript.matches("Connection closed").count(), 1);
     assert!(session.messages.take_unrendered_lines(80).is_empty());
 }
+
+#[tokio::test]
+async fn interrupted_turn_closes_the_user_prompt_in_provider_history() {
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    let history = session.agent.history();
+    history.write().await.push(Message::user("first prompt"));
+    session.current_text = "partial answer\n\n[Cancelled]".to_owned();
+    session.record_interrupted_response("[Cancelled]").await;
+    session.current_text = "late cancellation".to_owned();
+    session.record_interrupted_response("[Cancelled]").await;
+
+    let mut messages = history.write().await;
+    messages.push(Message::user("next prompt"));
+    assert_eq!(
+        messages
+            .iter()
+            .map(|message| message.role.as_str())
+            .collect::<Vec<_>>(),
+        ["user", "assistant", "user"]
+    );
+    assert!(
+        matches!(&messages[1].content[..], [ContentBlock::Text { text }] if text == "partial answer\n\n[Cancelled]")
+    );
+}
