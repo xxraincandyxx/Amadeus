@@ -1410,27 +1410,27 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
     fn finalize_streaming_state(
         &mut self,
         terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
+        render_to_terminal: bool,
+        notice: Option<&str>,
     ) -> Result<()> {
         let remainder = self.tag_filter.finalize();
-        if !remainder.is_empty() {
-            self.streaming_buffer.push_str(&remainder);
-            self.current_text.push_str(&remainder);
+        for buffer in [&mut self.streaming_buffer, &mut self.current_text] {
+            buffer.push_str(&remainder);
+            if let Some(notice) = notice {
+                if !buffer.is_empty() {
+                    buffer.push_str("\n\n");
+                }
+                buffer.push_str(notice);
+            }
         }
-
-        self.flush_streaming_buffer(terminal)?;
+        if render_to_terminal {
+            self.flush_streaming_buffer(terminal)?;
+            self.sync_inline_viewport(terminal)?;
+        } else {
+            self.streaming_buffer.clear();
+        }
         self.messages.clear_streaming_text();
-        self.sync_inline_viewport(terminal)?;
         Ok(())
-    }
-
-    fn finalize_streaming_state_background(&mut self) {
-        let remainder = self.tag_filter.finalize();
-        if !remainder.is_empty() {
-            self.streaming_buffer.push_str(&remainder);
-            self.current_text.push_str(&remainder);
-        }
-        self.streaming_buffer.clear();
-        self.messages.clear_streaming_text();
     }
 
     fn handle_monitor_navigation(&mut self, key: crossterm::event::KeyEvent) -> bool {
@@ -1860,21 +1860,16 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
 
             AgentEvent::Done { result } => {
                 debug!(text_len = result.text.len(), "Agent stream completed");
-                let done_text =
-                    Self::resolve_done_text(result.text, &mut self.last_subagent_output);
-                let done_text_for_record = done_text.clone();
-
                 self.flush_completed_tool_group(terminal, render_to_terminal)?;
-                if render_to_terminal {
-                    self.finalize_streaming_state(terminal)?;
-                } else {
-                    self.finalize_streaming_state_background();
-                }
+                self.finalize_streaming_state(terminal, render_to_terminal, None)?;
                 self.clear_tool_monitor();
-                if let Some(text) = done_text {
-                    self.messages.finalize_assistant(text);
+                let done_text =
+                    Self::resolve_done_text(result.text, &mut self.last_subagent_output).or_else(
+                        || (!self.current_text.is_empty()).then(|| self.current_text.clone()),
+                    );
+                if let Some(text) = &done_text {
+                    self.messages.finalize_assistant(text.clone());
                 }
-                self.messages.mark_last_item_rendered();
                 self.loading_indicator
                     .set_streaming_state(StreamingState::Idle);
                 self.current_text.clear();
@@ -1888,28 +1883,19 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
                 }
 
                 self.last_error = None;
-                self.last_result_text = done_text_for_record;
+                self.last_result_text = done_text;
                 return Ok(SessionAction::Done);
             }
 
             AgentEvent::Error { message } => {
                 self.flush_completed_tool_group(terminal, render_to_terminal)?;
-                if render_to_terminal {
-                    self.finalize_streaming_state(terminal)?;
-                } else {
-                    self.finalize_streaming_state_background();
-                }
+                let notice = format!("{} {message}", crate::ui::i18n::text("status.error_prefix"));
+                self.finalize_streaming_state(terminal, render_to_terminal, Some(&notice))?;
                 self.clear_tool_monitor();
-                if self.current_text.is_empty() {
-                    self.messages.add_assistant(format!("Error: {}", message));
-                } else {
-                    self.messages
-                        .finalize_assistant(format!("{}\n\nError: {}", self.current_text, message));
-                }
-                self.messages.mark_last_item_rendered();
+                self.messages
+                    .finalize_assistant(std::mem::take(&mut self.current_text));
                 self.loading_indicator
                     .set_streaming_state(StreamingState::Idle);
-                self.current_text.clear();
                 self.status_bar.stop();
                 self.input.set_status_hint(None);
                 self.restore_input_focus();
@@ -1919,7 +1905,7 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
                     self.footer.set_status_message("Background task failed");
                 }
                 self.last_error = Some(message.clone());
-                self.last_result_text = Some(format!("Error: {}", message));
+                self.last_result_text = Some(notice);
                 return Ok(SessionAction::Done);
             }
 
@@ -2728,17 +2714,15 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         }
         self.stream_rx = None;
 
-        if !self.current_text.is_empty() {
-            self.messages
-                .finalize_assistant(format!("{}\n\n[Cancelled]", self.current_text));
-        } else {
-            self.messages.add_assistant("[Cancelled]".to_string());
-        }
-
-        self.finalize_streaming_state(terminal)?;
+        self.flush_completed_tool_group(terminal, true)?;
+        self.finalize_streaming_state(
+            terminal,
+            true,
+            Some(crate::ui::i18n::text("status.cancelled")),
+        )?;
+        self.messages
+            .finalize_assistant(std::mem::take(&mut self.current_text));
         self.clear_tool_monitor();
-        self.messages.mark_last_item_rendered();
-        self.current_text.clear();
         self.loading_indicator
             .set_streaming_state(StreamingState::Idle);
         self.status_bar.stop();

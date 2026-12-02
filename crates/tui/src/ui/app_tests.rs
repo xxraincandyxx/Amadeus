@@ -1293,3 +1293,37 @@ fn streamed_text_extends_the_visible_line_across_provider_deltas() {
         .iter()
         .any(|line| line.to_string().contains("B4B5")));
 }
+
+#[test]
+fn interrupted_response_replays_partial_text_and_error_once() {
+    use crate::agent::events::AgentEvent;
+
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    let mut terminal = test_terminal();
+    session.messages.add_user("Start a turn".to_owned());
+    session.messages.take_unrendered_lines(80);
+    for event in [
+        AgentEvent::TextDelta {
+            delta: "Partial reply".to_owned(),
+        },
+        AgentEvent::Error {
+            message: "Connection closed".to_owned(),
+        },
+    ] {
+        session
+            .handle_agent_event(event, &mut terminal, false)
+            .expect("receive event");
+    }
+
+    let transcript = session
+        .messages
+        .take_unrendered_lines(80)
+        .into_iter()
+        .map(|line| line.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert_eq!(transcript.matches("Partial reply").count(), 1);
+    assert_eq!(transcript.matches("Connection closed").count(), 1);
+    assert!(session.messages.take_unrendered_lines(80).is_empty());
+}
