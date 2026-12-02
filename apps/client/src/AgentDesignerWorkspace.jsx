@@ -302,16 +302,16 @@ function AgentDesigner({ t, library, online, themeColor, onLibraryChange, onUseA
           <select aria-label={t("Active agent design")} value={architecture.id} onChange={(event) => selectArchitecture(event.target.value)}>
             {library.architectures.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
-          <input id="agent-designer-title" value={architecture.name} onChange={(event) => updateArchitecture({ ...architecture, name: event.target.value })} />
+          <input id="agent-designer-title" aria-label={t("Agent name")} value={architecture.name} onChange={(event) => updateArchitecture({ ...architecture, name: event.target.value })} />
           <span className={`architecture-runtime-status ${runtimeStatus}`}><i />{runtimeStatus === "production" ? t("Runnable workflow") : t("Invalid design")}</span>
         </div>
         <div className="workflow-toolbar-actions">
           <button type="button" className="icon-button" title={t("Duplicate from this pattern")} aria-label={t("Duplicate from this pattern")} onClick={() => createFromPreset()}><Plus /></button>
           <button type="button" className="icon-button" title={t("Reset layout")} aria-label={t("Reset layout")} onClick={() => updateArchitecture(resetArchitectureLayout(architecture))}><ArrowsCounterClockwise /></button>
           <ConfirmDeleteButton className="icon-button danger-hover" title={t("Delete agent design")} confirmLabel={t("Confirm delete")} disabled={library.architectures.length <= AGENT_ARCHITECTURE_PRESETS.length} onConfirm={deleteArchitecture} />
-          <button type="button" className="toolbar-button" onClick={() => fileInputRef.current?.click()}><UploadSimple /><span>{t("Import")}</span></button>
-          <button type="button" className={`toolbar-button ${inspectorMode === "tools" ? "active" : ""}`} onClick={() => { setSelectedNodeId(null); setSelectedEdgeId(null); setInspectorMode("tools"); }}><Wrench /><span>{t("Tools")}</span><small>{enabledToolCount || 0}</small></button>
-          <button type="button" className="toolbar-button" onClick={exportArchitecture}><DownloadSimple /><span>{t("Export")}</span></button>
+          <button type="button" className="toolbar-button" aria-label={t("Import")} title={t("Import")} onClick={() => fileInputRef.current?.click()}><UploadSimple /><span>{t("Import")}</span></button>
+          <button type="button" className={`toolbar-button ${inspectorMode === "tools" ? "active" : ""}`} aria-label={t("Tools")} title={t("Tools")} aria-pressed={inspectorMode === "tools"} onClick={() => { setSelectedNodeId(null); setSelectedEdgeId(null); setInspectorMode("tools"); }}><Wrench /><span>{t("Tools")}</span><small>{enabledToolCount || 0}</small></button>
+          <button type="button" className="toolbar-button" aria-label={t("Export")} title={t("Export")} onClick={exportArchitecture}><DownloadSimple /><span>{t("Export")}</span></button>
           <button type="button" className="workflow-use-button" disabled={runtimeStatus !== "production"} title={runtimeStatus === "production" ? t("Create a session with this workflow architecture") : t("Fix the graph validation errors before creating this agent.")} onClick={() => onUseArchitecture(architecture.id)}><Robot />{t("Create agent")}</button>
           <input ref={fileInputRef} type="file" accept="application/json,.json" hidden onChange={importArchitecture} />
         </div>

@@ -1129,12 +1129,11 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
   .workflow-overview-metrics { display: none; }
   .workflow-description-field { padding: 10px 12px; }
   .workflow-description-field textarea { max-height: 56px; }
-  .workflow-diagnostics { display: none; }
   .workflow-runtime-note { margin: 8px 12px; }
   .architecture-runtime-status { display: none; }
-  .architecture-palette .workflow-panel-heading, .architecture-node-heading, .architecture-node-library { display: none; }
-  .architecture-pattern-list { display: flex; gap: 5px; overflow-x: auto; border: 0; padding: 0; }
-  .architecture-pattern-list button { min-width: 176px; min-height: 82px; }
+  .architecture-palette .workflow-panel-heading, .architecture-node-heading { display: none; }
+  .architecture-pattern-list { display: none; }
+  .architecture-node-library { padding-bottom: 0; }
   .agent-architecture-row { grid-template-columns: 32px minmax(140px,1fr) 100px auto; }
 }
 
@@ -1202,10 +1201,13 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
   .guide-reference-block { display: none; }
   .guide-document-inner { width: calc(100% - 28px); padding: 28px 0 72px; }
   .guide-document .markdown-content h1 { margin-bottom: 22px; padding-bottom: 14px; font-size: 23px; }
-  .workflow-toolbar { min-height: 52px; padding: 7px 8px; }
+  .workflow-toolbar { flex-direction: column; align-items: stretch; padding: 7px 8px; }
+  .workflow-toolbar-actions { flex-wrap: wrap; }
+  .workflow-toolbar-actions .workflow-use-button, .workflow-toolbar-actions .workflow-run-button { margin-left: auto; }
+
   .workflow-title-control > svg, .workflow-title-control input { display: none; }
   .workflow-title-control select { width: 100%; }
-  .workflow-toolbar-divider, .workflow-toolbar-actions .workflow-history-button { display: none; }
+  .workflow-toolbar-divider { display: none; }
   .workflow-run-button { width: 34px; padding: 0; justify-content: center; font-size: 0; }
   .workflow-editor-grid { grid-template-rows: 90px minmax(210px,1fr) 200px; }
   .workflow-palette-list > button { min-width: 148px; min-height: 68px; }
@@ -1215,8 +1217,6 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
   .workflow-inspector-form label:has(textarea) { grid-column: auto; }
   .workflow-runtime-note { display: none; }
   .workflow-use-button { width: 34px; padding: 0; justify-content: center; font-size: 0; }
-  .architecture-pattern-list button { min-width: 160px; min-height: 68px; }
-  .architecture-pattern-list small { white-space: normal; }
   .agent-architecture-heading { grid-template-columns: 1fr; }
   .agent-architecture-heading > span { display: none; }
   .agent-architecture-row { grid-template-columns: 30px minmax(0,1fr) auto; gap: 9px; padding: 9px 10px; }
