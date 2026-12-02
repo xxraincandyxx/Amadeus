@@ -49,6 +49,24 @@ use crate::ui::semantic_colors::SemanticColors;
 const TRY_PROMPT_ENV: &str = "AMADEUS_TRY_PROMPT";
 const DEFAULT_TRY_PROMPT: &str = "how does src/main.rs work?";
 
+const SHORTCUTS: &[(&str, &str)] = &[
+    ("Enter", "sidebar.send"),
+    ("Ctrl+C", "input.cancel_exit"),
+    ("Alt+B", "input.word_back"),
+    ("Ctrl+Enter", "sidebar.new_line"),
+    ("Esc", "input.normal_mode"),
+    ("Alt+S", "input.skills"),
+    ("Up/Down", "sidebar.history"),
+    ("Ctrl+O", "sidebar.expand_tools"),
+    ("Ctrl+]", "input.to_child"),
+    ("Tab", "input.next_session"),
+    ("Ctrl+K", "input.clear_to_end"),
+    ("Ctrl+[", "input.to_parent"),
+    ("Shift+Tab", "input.prev_session"),
+    ("Ctrl+Bksp", "input.close_session"),
+    ("Shift+Up/Dn", "input.scroll"),
+];
+
 fn try_prompt_from_env() -> String {
     match std::env::var(TRY_PROMPT_ENV) {
         Ok(s) => {
@@ -99,6 +117,7 @@ pub struct InputComponent {
     citation_selected_index: usize,
     btw_dropup: Option<BtwDropupState>,
     shortcuts_visible: bool,
+    shortcut_scroll: u16,
     placeholder_visible: bool,
     shell_mode: bool,
 }
@@ -148,6 +167,7 @@ impl InputComponent {
             citation_selected_index: 0,
             btw_dropup: None,
             shortcuts_visible: false,
+            shortcut_scroll: 0,
             placeholder_visible: true,
             shell_mode: false,
         };
@@ -402,63 +422,34 @@ impl InputComponent {
         self.refresh_suggestions();
     }
 
+    fn shortcut_columns(width: u16) -> usize {
+        usize::from(width / 25).clamp(1, 3)
+    }
+
     fn shortcuts_lines(width: u16) -> Vec<Line<'static>> {
         let colors = get_colors();
         let key_style = Style::default().fg(colors.text.accent);
         let desc_style = Style::default().fg(colors.text.secondary);
+        let columns = Self::shortcut_columns(width);
+        let cell_width = usize::from(width) / columns;
 
-        let shortcuts: &[&[(&str, &str)]] = &[
-            &[
-                ("Enter", "Send message"),
-                ("Ctrl+C", "Cancel / Exit"),
-                ("Alt+B", "Files sidebar"),
-            ],
-            &[
-                ("Ctrl+Enter", "New line"),
-                ("Esc", "Normal mode"),
-                ("Alt+S", "Skills sidebar"),
-            ],
-            &[
-                ("Up/Down", "History"),
-                ("Ctrl+O", "Expand tools"),
-                ("Ctrl+]", "To sub-agent"),
-            ],
-            &[
-                ("Tab", "Next session"),
-                ("Ctrl+K", "Compact history"),
-                ("Ctrl+[", "To parent"),
-            ],
-            &[
-                ("Shift+Tab", "Prev session"),
-                ("Ctrl+Bksp", "Close session"),
-                ("Shift+Up/Dn", "Scroll"),
-            ],
-        ];
-
-        let col_w = (width as usize) / 3;
-        let mut lines = Vec::with_capacity(shortcuts.len());
-        for row in shortcuts {
-            let mut spans = Vec::new();
-            for (ci, (key, desc)) in row.iter().enumerate() {
-                if ci > 0 {
-                    spans.push(Span::raw(" "));
+        SHORTCUTS
+            .chunks(columns)
+            .map(|row| {
+                let mut spans = Vec::new();
+                for (index, (key, message)) in row.iter().enumerate() {
+                    let label = crate::ui::i18n::text(message).trim();
+                    let prefix = format!(" {key:<10} ");
+                    let padding = cell_width.saturating_sub(prefix.width() + label.width());
+                    spans.push(Span::styled(prefix, key_style));
+                    spans.push(Span::styled(label, desc_style));
+                    if index + 1 < row.len() {
+                        spans.push(Span::raw(" ".repeat(padding)));
+                    }
                 }
-                let key_part = format!(" {:<14}", key);
-                let desc_part = desc.to_string();
-                let cell = format!("{}{}", key_part, desc_part);
-                let padded = if cell.len() < col_w {
-                    format!("{:<width$}", cell, width = col_w)
-                } else {
-                    cell
-                };
-                let split = key_part.len();
-                spans.push(Span::styled(padded[..split].to_string(), key_style));
-                spans.push(Span::styled(padded[split..].to_string(), desc_style));
-            }
-            lines.push(Line::from(spans));
-        }
-
-        lines
+                Line::from(spans)
+            })
+            .collect()
     }
 
     pub fn render(&mut self, frame: &mut Frame, area: Rect) {
@@ -533,7 +524,20 @@ impl InputComponent {
 
         if self.shortcuts_visible {
             let shortcut_lines = Self::shortcuts_lines(area.width);
-            frame.render_widget(Paragraph::new(shortcut_lines), chunks[inner_idx]);
+            let visible = chunks[inner_idx];
+            let max_scroll = (shortcut_lines.len() as u16).saturating_sub(visible.height);
+            self.shortcut_scroll = self.shortcut_scroll.min(max_scroll);
+            frame.render_widget(
+                Paragraph::new(shortcut_lines).scroll((self.shortcut_scroll, 0)),
+                visible,
+            );
+            if max_scroll > 0 {
+                frame.render_widget(
+                    Paragraph::new(crate::ui::i18n::text("input.scroll_shortcuts"))
+                        .style(Style::default().fg(colors.text.secondary)),
+                    chunks[shortcuts_idx],
+                );
+            }
             frame.render_widget(
                 Paragraph::new(Line::from(Span::styled(rule, rule_style))),
                 chunks[bottom_rule_idx],
@@ -711,11 +715,16 @@ impl InputComponent {
         }
     }
 
+    /// Returns the input height for a conventional 80-column terminal.
     pub fn height(&self) -> u16 {
+        self.height_for_width(80)
+    }
+
+    /// Returns the height needed for the editor or its shortcut overlay.
+    pub(crate) fn height_for_width(&self, width: u16) -> u16 {
         if self.shortcuts_visible {
-            const SHORTCUT_ROWS: u16 = 5;
-            const SHORTCUT_CHROME: u16 = 4;
-            return SHORTCUT_ROWS.saturating_add(SHORTCUT_CHROME);
+            let rows = SHORTCUTS.len().div_ceil(Self::shortcut_columns(width));
+            return rows as u16 + 3 + u16::from(self.status_hint.is_some());
         }
 
         let lines = self.textarea.lines();
@@ -767,6 +776,12 @@ impl InputComponent {
 
     pub fn show_shortcuts(&mut self, visible: bool) {
         self.shortcuts_visible = visible;
+        self.shortcut_scroll = 0;
+    }
+
+    /// Moves the shortcut list by the requested number of rows.
+    pub(crate) fn scroll_shortcuts(&mut self, rows: i16) {
+        self.shortcut_scroll = self.shortcut_scroll.saturating_add_signed(rows);
     }
 
     pub fn is_shortcuts_visible(&self) -> bool {

@@ -203,12 +203,41 @@ fn test_toggle_shortcuts_overlay() {
 
 #[test]
 fn test_render_shortcuts_overlay_lines() {
-    let lines = InputComponent::shortcuts_lines(80);
-    assert!(!lines.is_empty(), "should produce shortcut lines");
-    assert!(
-        lines.len() >= 3,
-        "should have at least 3 rows for 3-column layout"
-    );
+    for width in [40, 64, 80, 110] {
+        let lines = InputComponent::shortcuts_lines(width);
+        assert!(lines.iter().all(|line| line.width() <= usize::from(width)));
+        let rendered = lines
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n");
+        for key in ["Alt+B", "Ctrl+K", "Ctrl+Bksp", "Shift+Up/Dn"] {
+            assert!(rendered.contains(key));
+        }
+    }
+
+    let mut input = InputComponent::new();
+    input.show_shortcuts(true);
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(40, 12)).expect("test terminal");
+    terminal
+        .draw(|frame| input.render(frame, frame.area()))
+        .expect("first page");
+    assert_eq!(input.shortcut_scroll, 0);
+    input.scroll_shortcuts(15);
+    let frame = terminal
+        .draw(|frame| input.render(frame, frame.area()))
+        .expect("last page");
+    let rows: Vec<_> = frame
+        .buffer
+        .content
+        .chunks(40)
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect();
+    assert!(rows.iter().any(|row| row.contains("Shift+Up/Dn")));
+    assert!(rows.iter().any(|row| row.contains("↑/↓")));
+    input.show_shortcuts(false);
+    assert_eq!(input.shortcut_scroll, 0);
 }
 
 #[test]

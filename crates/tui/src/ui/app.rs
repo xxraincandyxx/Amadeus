@@ -2454,7 +2454,11 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         }
 
         if self.input.is_shortcuts_visible() {
-            self.input.show_shortcuts(false);
+            match key.code {
+                KeyCode::Up => self.input.scroll_shortcuts(-1),
+                KeyCode::Down => self.input.scroll_shortcuts(1),
+                _ => self.input.show_shortcuts(false),
+            }
             return Ok(());
         }
 
@@ -3228,10 +3232,6 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
     fn render(&mut self, frame: &mut ratatui::Frame) {
         let size = frame.area();
 
-        let input_height = self
-            .input
-            .height()
-            .saturating_add(self.input.completion_height());
         let status_height = u16::from(self.status_bar.is_active());
         let footer_height = 2;
         let transient_slash_response_height = self.transient_slash_response_height();
@@ -3249,6 +3249,10 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         };
 
         let main_width = size.width.saturating_sub(sidebar_width);
+        let input_height = self
+            .input
+            .height_for_width(main_width)
+            .saturating_add(self.input.completion_height());
         let fixed_chrome_height = input_height
             .saturating_add(transient_slash_response_height)
             .saturating_add(status_height)
