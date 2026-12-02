@@ -671,6 +671,7 @@ function App() {
   }, []);
 
   const selectSession = useCallback((sessionId) => {
+    setSidebarOpen(false);
     setActiveId(sessionId);
     setView("conversation");
   }, []);
@@ -1229,6 +1230,7 @@ function SlashCommandIcon({ name }) {
 function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCommand, onCancel, textareaRef }) {
   const t = useTranslation();
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const listRef = useRef(null);
   const [dismissedDraft, setDismissedDraft] = useState("");
   const matches = useMemo(() => filterSlashCommands(draft), [draft]);
   const paletteVisible = matches.length > 0 && dismissedDraft !== draft && !disabled && !busy;
@@ -1237,6 +1239,10 @@ function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCom
     setSelectedIndex(0);
     if (dismissedDraft && dismissedDraft !== draft) setDismissedDraft("");
   }, [draft, dismissedDraft]);
+
+  useEffect(() => {
+    if (paletteVisible) listRef.current?.children[selectedIndex]?.scrollIntoView({ block: "nearest" });
+  }, [paletteVisible, selectedIndex]);
 
   const selectCommand = (command) => {
     if (command.argumentHint) {
@@ -1281,7 +1287,7 @@ function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCom
         {paletteVisible && (
           <div className="slash-palette" id="slash-command-palette" role="listbox" aria-label={t("Slash commands")}>
             <div className="slash-palette-heading"><span>{t("Commands")}</span><small>{t("Navigate, select, or close")}</small></div>
-            <div className="slash-command-list">
+            <div className="slash-command-list" ref={listRef}>
               {matches.map((command, index) => (
                 <button
                   key={command.name}
