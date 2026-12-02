@@ -6,6 +6,8 @@
 // provides:
 // - fn: MarkdownContent
 // uses:
+// - module: apps/client/src/CopyButton.jsx
+// - module: apps/client/src/translationContext.js
 // - library: react-markdown
 // - library: remark-gfm
 // invariants:
@@ -17,32 +19,22 @@
 // - cmd: npm run build
 // @end-amadeus-header
 
-import { useState } from "react";
-import { Check, Copy } from "@phosphor-icons/react";
+import { useContext } from "react";
+import { CopyButton } from "./CopyButton";
+import { TranslationContext } from "./translationContext";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-function MarkdownCode({ className, children }) {
-  const [copied, setCopied] = useState(false);
-  const text = String(children).replace(/\n$/, "");
-  const language = className?.replace("language-", "") || "";
-  const block = Boolean(className) || text.includes("\n");
-
-  if (!block) return <code className="markdown-inline-code">{children}</code>;
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
-  };
-
+function MarkdownCode({ children }) {
+  const t = useContext(TranslationContext);
+  const { className, children: source } = children.props;
+  const text = String(source ?? "").replace(/\n$/, "");
+  const language = className?.replace("language-", "");
   return (
     <div className="markdown-code-block">
       <div className="markdown-code-header">
-        <span>{language || "code"}</span>
-        <button type="button" onClick={copy} aria-label="Copy code">
-          {copied ? <Check /> : <Copy />}
-        </button>
+        <span>{language || t("Code")}</span>
+        <CopyButton text={text} label="Copy code" />
       </div>
       <pre><code className={className}>{text}</code></pre>
     </div>
@@ -56,8 +48,8 @@ export function MarkdownContent({ text }) {
         remarkPlugins={[remarkGfm]}
         components={{
           a: ({ children, ...props }) => <a {...props} target="_blank" rel="noreferrer">{children}</a>,
-          code: MarkdownCode,
-          pre: ({ children }) => children,
+          code: ({ children }) => <code className="markdown-inline-code">{children}</code>,
+          pre: MarkdownCode,
         }}
       >
         {text}

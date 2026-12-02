@@ -7,6 +7,8 @@
 // - fn: App
 // - runtime: React agent workspace
 // uses:
+// - module: apps/client/src/CopyButton.jsx
+// - module: apps/client/src/translationContext.js
 // - module: apps/client/src/api.js
 // - module: apps/client/src/AgentProfilePanel.jsx
 // - module: apps/client/src/AgentDesignerWorkspace.jsx
@@ -43,7 +45,7 @@
 // - cmd: npm run build
 // @end-amadeus-header
 
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   ArrowCounterClockwise,
@@ -56,9 +58,7 @@ import {
   Brain,
   BracketsCurly,
   CaretDown,
-  Check,
   Code,
-  Copy,
   DownloadSimple,
   FileText,
   FolderSimple,
@@ -95,6 +95,8 @@ import { FileDiffView } from "./FileDiffView";
 import { buildFileDiff } from "./fileDiff";
 import { GuideWorkspace } from "./GuideWorkspace";
 import { normalizeLanguage, translate } from "./i18n";
+import { CopyButton } from "./CopyButton";
+import { TranslationContext } from "./translationContext";
 import { MarkdownContent } from "./MarkdownContent";
 import { useResizablePanel } from "./panelResize";
 import { historyToTimeline, preserveThinkingTimeline, reduceEvent } from "./sessionState";
@@ -138,7 +140,6 @@ const eventNames = [
   "session_saved",
 ];
 
-const TranslationContext = createContext((key, variables) => translate("en", key, variables));
 const AgentDesignerWorkspace = lazy(() => import("./AgentDesignerWorkspace").then((module) => ({ default: module.AgentDesignerWorkspace })));
 const WorkflowWorkspace = lazy(() => import("./WorkflowWorkspace").then((module) => ({ default: module.WorkflowWorkspace })));
 
@@ -1047,21 +1048,10 @@ function TimelineItem({ item }) {
 }
 
 function MessageMeta({ text, at }) {
-  const t = useTranslation();
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
-    } catch {
-      setCopied(false);
-    }
-  };
   return (
     <div className="message-meta">
       {at && <time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>}
-      <button type="button" onClick={copy} aria-label={copied ? t("Copied") : t("Copy message")}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>
+      <CopyButton text={text} label="Copy message" />
     </div>
   );
 }
@@ -1186,15 +1176,8 @@ function ToolCard({ tool, live = false }) {
 }
 
 function CodeBlock({ label, text }) {
-  const t = useTranslation();
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
-  };
   return (
-    <div className="code-block"><div className="code-header"><span>{label}</span><button type="button" onClick={copy} aria-label={copied ? t("Copied") : t("Copy")}>{copied ? <Check /> : <Copy />}</button></div><pre>{text}</pre></div>
+    <div className="code-block"><div className="code-header"><span>{label}</span><CopyButton text={text} label="Copy" /></div><pre>{text}</pre></div>
   );
 }
 
