@@ -24,7 +24,7 @@
 import { Check, FolderSimple, PaintBrush, PlugsConnected, Translate } from "@phosphor-icons/react";
 import { useState } from "react";
 
-import { api, getApiBaseUrl, resetApiBaseUrl, setApiBaseUrl } from "./api";
+import { api, DEFAULT_API_BASE, getApiBaseUrl, setApiBaseUrl, validateApiBaseUrl } from "./api";
 import { normalizeLanguage, SUPPORTED_LANGUAGES } from "./i18n";
 import { DEFAULT_SURFACE_APPEARANCE, DEFAULT_THEME_COLOR, THEME_COLOR_PRESETS, normalizeSurfaceAppearance, normalizeThemeColor } from "./theme";
 
@@ -55,9 +55,7 @@ export function SettingsWorkspace({ online, language, themeColor, surfaceAppeara
     setTesting(true);
     setStatus("");
     try {
-      const normalized = apiUrl.trim().replace(/\/$/, "");
-      const parsed = new URL(normalized);
-      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error(t("Use an HTTP or HTTPS URL."));
+      const normalized = validateApiBaseUrl(apiUrl);
       await api.health(normalized);
       setStatus(t("Connection successful."));
     } catch (caught) {
@@ -65,7 +63,7 @@ export function SettingsWorkspace({ online, language, themeColor, surfaceAppeara
         setStatus(t("Could not reach the Amadeus API. Check that the server is running and the address is correct."));
         return;
       }
-      setStatus(caught.message);
+      setStatus(t(caught.message));
     } finally {
       setTesting(false);
     }
@@ -78,13 +76,12 @@ export function SettingsWorkspace({ online, language, themeColor, surfaceAppeara
       setStatus(t("Connection saved. Reconnecting…"));
       onReconnect();
     } catch (caught) {
-      setStatus(caught.message);
+      setStatus(t(caught.message));
     }
   };
 
   const resetConnection = () => {
-    const defaultUrl = resetApiBaseUrl();
-    setApiUrl(defaultUrl);
+    setApiUrl(DEFAULT_API_BASE);
     setStatus(t("Restored the default local address. Save to reconnect."));
   };
 

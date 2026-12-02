@@ -4,6 +4,8 @@
 // status: active
 // feature_flags: none
 // provides:
+// - const: DEFAULT_API_BASE
+// - fn: validateApiBaseUrl
 // - const: api
 // - fn: getApiBaseUrl
 // - fn: resetApiBaseUrl
@@ -20,7 +22,7 @@
 // - cmd: npm run build
 // @end-amadeus-header
 
-const DEFAULT_API_BASE = (import.meta.env.VITE_AMADEUS_API_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+export const DEFAULT_API_BASE = (import.meta.env?.VITE_AMADEUS_API_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const API_STORAGE_KEY = "amadeus.apiUrl";
 const LEGACY_DESKTOP_API_BASES = new Set(["http://127.0.0.1:3100", "http://localhost:3100"]);
 
@@ -37,13 +39,23 @@ export function getApiBaseUrl() {
   return normalizeBaseUrl(stored || DEFAULT_API_BASE);
 }
 
-export function setApiBaseUrl(value) {
+export function validateApiBaseUrl(value) {
   const normalized = normalizeBaseUrl(value);
-  if (!normalized) throw new Error("Enter an HTTP API URL.");
-  const parsed = new URL(normalized);
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("The API URL must use HTTP or HTTPS.");
+  let parsed;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    throw new Error("Use an HTTP or HTTPS URL.");
   }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("Use an HTTP or HTTPS URL.");
+  }
+  return normalized;
+}
+
+export function setApiBaseUrl(value) {
+  const normalized = validateApiBaseUrl(value);
+  if (normalized === DEFAULT_API_BASE) return resetApiBaseUrl();
   localStorage.setItem(API_STORAGE_KEY, normalized);
   return normalized;
 }
