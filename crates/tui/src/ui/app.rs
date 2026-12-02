@@ -4000,22 +4000,6 @@ impl<C: LLMClient + Clone + 'static> App<C> {
         Ok(())
     }
 
-    fn restore_session_channels(
-        &mut self,
-        session_id: usize,
-        stream_rx: Option<mpsc::Receiver<AgentEvent>>,
-        approval_rx: Option<mpsc::Receiver<ApprovalRequest>>,
-    ) {
-        if let Some(idx) = self
-            .sessions
-            .iter()
-            .position(|session| session.session_id == session_id)
-        {
-            self.sessions[idx].stream_rx = stream_rx;
-            self.sessions[idx].approval_req_rx = approval_rx;
-        }
-    }
-
     /// Spawn a new independent session with a fresh agent (empty history).
     fn spawn_new_session(&mut self) -> Result<()> {
         // Get client and config from the active session's agent
@@ -4308,9 +4292,8 @@ impl<C: LLMClient + Clone + 'static> App<C> {
             self.poll_background_sessions(&mut terminal).await?;
 
             let active_idx = self.active_idx;
-            let active_session_id = self.sessions[active_idx].session_id;
-            let mut stream_rx = self.sessions[active_idx].stream_rx.take();
-            let mut approval_rx = self.sessions[active_idx].approval_req_rx.take();
+            let session = &mut self.sessions[active_idx];
+            let was_streaming = session.stream_rx.is_some();
 
             tokio::select! {
                 event = events.next() => {
@@ -4322,7 +4305,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                     }
                     if !handled_global {
                         let mut needs_new_agent = false;
-                        let (should_quit, session_stream_rx, session_approval_rx) = {
+                        let should_quit = {
                             let session = &mut self.sessions[active_idx];
                             session.handle_event(event, &mut terminal).await?;
                             session.apply_pending_transcript_reset(&mut terminal)?;
@@ -4336,13 +4319,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                                 session.pending_new_agent = false;
                                 needs_new_agent = true;
                             }
-                            let session_stream_rx = session.stream_rx.take();
-                            let session_approval_rx = session.approval_req_rx.take();
-                            (
-                                session.should_quit,
-                                session_stream_rx,
-                                session_approval_rx,
-                            )
+                            session.should_quit
                         };
                         if needs_new_agent {
                             self.spawn_new_session()?;
@@ -4351,13 +4328,6 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                         if self.process_pending_agent_dialog() {
                             self.finish_session_switch(&mut terminal)?;
                         }
-                        if session_stream_rx.is_some() {
-                            stream_rx = session_stream_rx;
-                            events.set_tick_rate(Duration::from_millis(16));
-                        }
-                        if session_approval_rx.is_some() {
-                            approval_rx = session_approval_rx;
-                        }
                         if should_quit {
                             self.should_quit = true;
                         }
@@ -4365,7 +4335,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                 }
 
                 agent_event = async {
-                    match &mut stream_rx {
+                    match &mut session.stream_rx {
                         Some(rx) => rx.recv().await,
                         None => std::future::pending().await,
                     }
@@ -4384,16 +4354,12 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                                 self.complete_child_session(active_idx).await;
                             }
                             self.sessions[active_idx].stream_abort = None;
-                            stream_rx = None;
-                        }
-
-                        if matches!(action_for_check, SessionAction::Done) {
-                            events.set_tick_rate(Duration::from_millis(100));
+                            self.sessions[active_idx].stream_rx = None;
                         }
 
                         const MAX_BATCH_SIZE: usize = 100;
                         let mut events_to_process: Vec<AgentEvent> = Vec::new();
-                        if let Some(ref mut rx) = stream_rx {
+                        if let Some(rx) = &mut self.sessions[active_idx].stream_rx {
                             let mut batch_count = 0;
                             while batch_count < MAX_BATCH_SIZE {
                                 match rx.try_recv() {
@@ -4422,10 +4388,7 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                                     self.complete_child_session(active_idx).await;
                                 }
                                 self.sessions[active_idx].stream_abort = None;
-                                stream_rx = None;
-                            }
-                            if matches!(action_for_check, SessionAction::Done) {
-                                events.set_tick_rate(Duration::from_millis(100));
+                                self.sessions[active_idx].stream_rx = None;
                                 break;
                             }
                         }
@@ -4449,13 +4412,12 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                     } else {
                         let session = &mut self.sessions[active_idx];
                         session.stream_abort = None;
-                        events.set_tick_rate(Duration::from_millis(100));
-                        stream_rx = None;
+                        session.stream_rx = None;
                     }
                 }
 
                 approval_request = async {
-                    match &mut approval_rx {
+                    match &mut session.approval_req_rx {
                         Some(rx) => rx.recv().await,
                         None => std::future::pending().await,
                     }
@@ -4463,11 +4425,16 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                     if let Some(request) = approval_request {
                         let session = &mut self.sessions[active_idx];
                         session.enqueue_approval_request(request, true);
+                    } else {
+                        self.sessions[active_idx].approval_req_rx = None;
                     }
                 }
             }
 
-            self.restore_session_channels(active_session_id, stream_rx, approval_rx);
+            let is_streaming = self.active_session().stream_rx.is_some();
+            if was_streaming != is_streaming {
+                events.set_tick_rate(Duration::from_millis(if is_streaming { 16 } else { 100 }));
+            }
         }
 
         Ok(())
