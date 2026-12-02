@@ -848,19 +848,19 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
 .slash-command-copy small { color: #8c8c8c; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slash-command-list code { color: #777; font: 10px var(--font-mono); white-space: nowrap; }
 
-.details-panel { position: static; z-index: 35; grid-column: 2; grid-row: 3 / 5; width: min(380px, 42vw); justify-self: end; display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--border-soft); background: transparent; transform: translateX(100%); visibility: hidden; transition: transform .28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s .28s; }
+.details-panel { position: static; z-index: 35; grid-column: 2; grid-row: 3 / 5; width: min(380px, 42vw); justify-self: end; display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--border); background: var(--bg); transform: translateX(100%); visibility: hidden; transition: transform .28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s .28s; }
 .workspace.details-open .details-panel { transform: none; visibility: visible; transition: transform .28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s; }
 .details-header { min-height: 68px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--hairline); padding: 0 18px; }
 .details-header > span { min-width: 0; display: flex; align-items: center; gap: 10px; }
 .details-header > span > svg { width: 20px; height: 20px; color: var(--accent); }
 .details-header > span > span { min-width: 0; display: grid; gap: 2px; }
 .details-header strong { font-size: 14px; }
-.details-header small { color: #777; font-size: 11px; }
+.details-header small { color: var(--quiet); font-size: 11px; }
 .details-header button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #aaa; cursor: pointer; padding: 5px; }
 .details-header button:hover { background: rgba(255,255,255,.05); color: #ddd; }
 .details-panel dl { display: grid; gap: 0; margin: 0; }
 .details-panel dl div { padding: 12px 0; border-bottom: 1px solid var(--hairline); }
-.details-panel dt { color: #777; font-size: 11px; margin-bottom: 5px; }
+.details-panel dt { color: var(--quiet); font-size: 11px; margin-bottom: 5px; }
 .details-panel dd { margin: 0; color: #d2d2d2; font-size: 12px; overflow-wrap: anywhere; }
 .agent-profile-form { min-height: 0; flex: 1; overflow-y: auto; scrollbar-color: #484848 transparent; }
 .agent-profile-avatar-section { min-width: 0; display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 14px; align-items: center; padding: 20px 18px; border-bottom: 1px solid var(--hairline); }
@@ -869,7 +869,7 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
 .agent-profile-avatar svg { width: 48px; height: 48px; }
 .agent-profile-avatar-section > div:nth-child(2) { min-width: 0; display: grid; gap: 4px; }
 .agent-profile-avatar-section strong { font-size: 12px; }
-.agent-profile-avatar-section small { color: #777; font-size: 11px; line-height: 1.4; }
+.agent-profile-avatar-section small { color: var(--quiet); font-size: 11px; line-height: 1.4; }
 .agent-profile-avatar-actions { display: flex; gap: 6px; margin-top: 5px; }
 .agent-profile-avatar-actions button { min-height: 29px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--hairline); border-radius: 7px; padding: 0 9px; background: var(--panel); color: #c7c7c7; cursor: pointer; font-size: 12px; }
 .agent-profile-avatar-actions button:hover { background: #303030; }
@@ -879,7 +879,7 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
 .agent-profile-section { display: grid; gap: 13px; padding: 19px 18px 22px; border-bottom: 1px solid var(--hairline); }
 .agent-profile-section-title { display: grid; gap: 3px; margin-bottom: 1px; }
 .agent-profile-section-title strong { font-size: 12px; }
-.agent-profile-section-title small { color: #747474; font-size: 11px; line-height: 1.4; }
+.agent-profile-section-title small { color: var(--quiet); font-size: 11px; line-height: 1.4; }
 .agent-profile-section label { min-width: 0; display: grid; gap: 6px; color: #aaa; font-size: 12px; }
 .agent-profile-section input, .agent-profile-section textarea, .agent-profile-tag-input input { width: 100%; border: 1px solid var(--hairline); border-radius: 8px; background: var(--panel-raised); color: #e4e4e4; font-size: 14px; }
 .agent-profile-section input, .agent-profile-tag-input input { height: 38px; padding: 0 10px; }
@@ -1089,8 +1089,15 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
   .composer-wrap { padding-left: 12px; padding-right: 12px; padding-bottom: 12px; }
   .thinking-block, .tool-card, .approval-card, .command-result, .inline-notice, .agent-working { margin-left: 0; }
   .workspace.details-open { grid-template-columns: minmax(0, 1fr) 0px; }
-  .details-panel { position: fixed; z-index: 35; top: 61px; bottom: 0; right: 0; grid-column: auto; grid-row: auto; width: min(380px, 94vw); border-left: 1px solid var(--border); background: var(--panel); box-shadow: -18px 0 40px rgba(0,0,0,.25); }
-  .is-tauri .details-panel { top: 78px; }
+  .details-panel {
+    position: absolute;
+    grid-column: 1 / -1;
+    grid-row: 2 / -1;
+    inset: 0 0 0 auto;
+    width: min(380px, 94%);
+    background: var(--bg);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, .24);
+  }
   .agent-workspace { padding: 24px 14px 36px; }
   .tools-workspace { padding: 24px 14px 36px; }
   .settings-page { width: min(760px, calc(100% - 32px)); padding-top: 28px; }
