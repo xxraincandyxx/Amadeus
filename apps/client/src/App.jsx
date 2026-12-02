@@ -782,7 +782,7 @@ function App() {
           onClose={closeSession}
         />
 
-        {error && (
+        {error && (view !== "conversation" || activeSession || serverOnline) && (
           <ErrorBanner
             message={error}
             onRetry={reconnect}
@@ -849,7 +849,13 @@ function App() {
           <>
             <section className="conversation" aria-live="polite">
               {!activeSession ? (
-                <EmptyState onCreate={openCreateDialog} online={serverOnline} />
+                <EmptyState
+                  online={serverOnline}
+                  error={error}
+                  onCreate={openCreateDialog}
+                  onRetry={reconnect}
+                  onSettings={openSettings}
+                />
               ) : (
                 <div className="conversation-column">
                   {!runtime.timeline.length && !runtime.streamingText && (
@@ -886,17 +892,19 @@ function App() {
               )}
             </section>
 
-            <Composer
-              draft={draft}
-              disabled={!activeSession || !serverOnline}
-              busy={busy}
-              tokenUsage={runtime.tokenUsage}
-              onChange={setDraft}
-              onSubmit={submit}
-              onCommand={submit}
-              onCancel={cancel}
-              textareaRef={textareaRef}
-            />
+            {activeSession && (
+              <Composer
+                draft={draft}
+                disabled={!serverOnline}
+                busy={busy}
+                tokenUsage={runtime.tokenUsage}
+                onChange={setDraft}
+                onSubmit={submit}
+                onCommand={submit}
+                onCancel={cancel}
+                textareaRef={textareaRef}
+              />
+            )}
           </>
         )}
 
@@ -1412,9 +1420,32 @@ function AgentWorking() {
   return <div className="agent-working"><span /><span /><span /><em>{t("Amadeus is working")}</em></div>;
 }
 
-function EmptyState({ onCreate, online }) {
+function EmptyState({ online, error, onCreate, onRetry, onSettings }) {
   const t = useTranslation();
-  return <div className="empty-state"><Robot /><h1>{online ? t("No open sessions") : t("Amadeus API is offline")}</h1><p>{online ? t("Create a session to begin working with an agent.") : t("Start the server at {url}, then refresh this page.", { url: api.baseUrl })}</p>{online && <button onClick={() => onCreate()}><Plus />{t("New session")}</button>}</div>;
+  return (
+    <div className="empty-state">
+      <section className="session-setup" aria-labelledby="session-setup-title">
+        <div className="setup-icon" aria-hidden="true">{online ? <Robot /> : <PlugsConnected />}</div>
+        <h1 id="session-setup-title">{online ? t("No open sessions") : t("Amadeus API is offline")}</h1>
+        <p>{online ? t("Create a session to begin working with an agent.") : t("Start the server at the address below, or choose another address in Settings.")}</p>
+        {!online && (
+          <div className="setup-endpoint">
+            <span>{t("HTTP API URL")}</span>
+            <code>{api.baseUrl}</code>
+            {error && <details><summary>{t("Connection details")}</summary><p>{error}</p></details>}
+          </div>
+        )}
+        <div className="setup-actions">
+          {online
+            ? <button onClick={() => onCreate()}><Plus />{t("New session")}</button>
+            : <>
+              <button onClick={onRetry}><ArrowCounterClockwise />{t("Retry")}</button>
+              <button onClick={onSettings}><GearSix />{t("Connection settings")}</button>
+            </>}
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function LoadingScreen() {
