@@ -377,8 +377,10 @@ function App() {
             },
           }));
         }
-        if (eventName === "done" || eventName === "error") {
+        if (eventName === "done") {
           loadHistory(activeId).catch(() => undefined);
+        }
+        if (eventName === "done" || eventName === "error") {
           refreshSessions().catch(() => undefined);
         }
       });
