@@ -191,7 +191,7 @@ function exportConversation(session, timeline, format) {
   anchor.download = `${safeName || "amadeus-session"}.${extension}`;
   anchor.click();
   URL.revokeObjectURL(url);
-  return extension;
+  return anchor.download;
 }
 
 function App() {
@@ -532,7 +532,7 @@ function App() {
     if (!activeId) return;
     setRuntime(activeId, (previous) => ({
       ...previous,
-      timeline: [...previous.timeline, { id: `command-${Date.now()}`, kind: "command", title, text, tone }],
+      timeline: [...previous.timeline, { id: `command-${Date.now()}`, kind: "command", title: t(title), text, tone }],
     }));
   };
 
@@ -541,10 +541,14 @@ function App() {
     if (!parsed) return false;
     const command = SLASH_COMMANDS.find((candidate) => candidate.name === parsed.name);
     if (!command) {
-      addCommandResult("Unknown command", `No command named \`/${parsed.name || ""}\` is available. Type \`/\` to browse commands.`, "error");
+      addCommandResult("Unknown command", t("No command named `/{name}` is available. Type `/` to browse commands.", { name: parsed.name }), "error");
       return true;
     }
 
+    const field = (label, value, marker = "**") => "- " + t("{label}: {value}", {
+      label: t(label),
+      value: marker + value + marker,
+    });
     try {
       if (command.name === "help") {
         setGuideChapter("commands");
@@ -560,13 +564,14 @@ function App() {
       }
       if (command.name === "context") {
         const usage = runtime.tokenUsage;
+        const unreported = t("Not reported yet");
         const lines = [
-          `- Status: **${statusLabel(runtime.status, t)}**`,
-          `- Timeline items: **${runtime.timeline.length}**`,
-          `- Pending approvals: **${runtime.approvals.length}**`,
-          usage ? `- Input tokens: **${usage.input_tokens.toLocaleString()}**` : "- Input tokens: not reported yet",
-          usage ? `- Output tokens: **${usage.output_tokens.toLocaleString()}**` : "- Output tokens: not reported yet",
-          usage ? `- Context used: **${usage.context_percent}%**` : "- Context used: not reported yet",
+          field("Status", statusLabel(runtime.status, t)),
+          field("Timeline items", runtime.timeline.length),
+          field("Pending approvals", runtime.approvals.length),
+          field("Input tokens", usage ? usage.input_tokens.toLocaleString(language) : unreported),
+          field("Output tokens", usage ? usage.output_tokens.toLocaleString(language) : unreported),
+          field("Context used", usage ? `${usage.context_percent}%` : unreported),
         ];
         addCommandResult("Session context", lines.join("\n"));
       }
@@ -575,11 +580,11 @@ function App() {
         await loadHistory(activeId);
         const title = result.status === "compressed" ? "Context compacted" : "Compaction complete";
         const lines = [
-          `- Status: **${result.status.replaceAll("_", " ")}**`,
-          `- Messages: **${result.original_count} → ${result.compacted_count}**`,
-          `- Messages summarized: **${result.messages_summarized}**`,
-          `- Estimated tokens: **${result.original_tokens.toLocaleString()} → ${result.new_tokens.toLocaleString()}**`,
-          `- Estimated tokens recovered: **${result.tokens_saved.toLocaleString()}**`,
+          field("Status", t(result.status.replaceAll("_", " "))),
+          field("Messages", `${result.original_count} → ${result.compacted_count}`),
+          field("Messages summarized", result.messages_summarized),
+          field("Estimated tokens", `${result.original_tokens.toLocaleString(language)} → ${result.new_tokens.toLocaleString(language)}`),
+          field("Estimated tokens recovered", result.tokens_saved.toLocaleString(language)),
         ];
         addCommandResult(title, lines.join("\n"));
       }
@@ -598,20 +603,20 @@ function App() {
       if (command.name === "prompt") {
         const config = await api.getConfig();
         addCommandResult("Active prompt", [
-          `- Model: \`${config.model}\``,
-          `- Prompt profile: \`${config.prompt?.active_profile || "default"}\``,
-          `- Prompt sections: **${config.prompt?.section_count ?? 0}**`,
-          `- Tool profile: \`${config.tools?.active_profile || "default"}\``,
-          `- Context window: **${config.context_window_size.toLocaleString()} tokens**`,
+          field("Model", config.model, "`"),
+          field("Prompt profile", config.prompt?.active_profile || "default", "`"),
+          field("Prompt sections", config.prompt?.section_count ?? 0),
+          field("Tool profile", config.tools?.active_profile || "default", "`"),
+          field("Context window", t("{count} tokens", { count: config.context_window_size.toLocaleString(language) })),
         ].join("\n"));
       }
       if (command.name === "export") {
         const requested = parsed.argument.toLowerCase();
         if (requested && !["markdown", "md", "json"].includes(requested)) {
-          addCommandResult("Export failed", "Use `/export markdown` or `/export json`.", "error");
+          addCommandResult("Export failed", t("Use `/export markdown` or `/export json`."), "error");
         } else {
-          const extension = exportConversation(activeSession, runtime.timeline, requested === "json" ? "json" : "markdown");
-          addCommandResult("Conversation exported", `Downloaded \`${activeSession?.name || "Amadeus session"}.${extension}\`.`);
+          const filename = exportConversation(activeSession, runtime.timeline, requested === "json" ? "json" : "markdown");
+          addCommandResult("Conversation exported", t("Downloaded `{filename}`.", { filename }));
         }
       }
       if (command.name === "settings") {
@@ -621,7 +626,7 @@ function App() {
       if (command.name === "contribute") setShowContribute(true);
       if (command.name === "cancel") {
         if (busy) await cancel();
-        else addCommandResult("Nothing to cancel", "The current session has no active agent turn.");
+        else addCommandResult("Nothing to cancel", t("The current session has no active agent turn."));
       }
       if (command.name === "close") await closeSession();
     } catch (caught) {
