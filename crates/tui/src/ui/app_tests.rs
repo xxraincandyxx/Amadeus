@@ -1264,3 +1264,32 @@ fn clicking_thought_header_reveals_hidden_content() {
     let expanded = render_session_to_string(session, 90, 16);
     assert!(expanded.contains("private reasoning"));
 }
+
+#[test]
+fn streamed_text_extends_the_visible_line_across_provider_deltas() {
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    let mut terminal = test_terminal();
+    session.messages.add_user("Read the code".to_owned());
+
+    for (delta, expected) in [
+        ("Verification code: B4B5", "B4B5"),
+        ("0082AE91", "B4B50082AE91"),
+    ] {
+        session
+            .handle_agent_event(
+                crate::agent::events::AgentEvent::TextDelta {
+                    delta: delta.to_owned(),
+                },
+                &mut terminal,
+                false,
+            )
+            .expect("receive provider delta");
+        let screen = render_session_to_string(session, 65, 14);
+        assert!(screen.contains(expected));
+    }
+    let committed = session.messages.take_unrendered_lines(65);
+    assert!(!committed
+        .iter()
+        .any(|line| line.to_string().contains("B4B5")));
+}

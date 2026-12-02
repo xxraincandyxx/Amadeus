@@ -104,6 +104,20 @@ fn render_code_block_lines(
 
     // Reserve space for line numbers (4 chars: "  1 |")
     let gutter_width = 6;
+    if width <= gutter_width {
+        return code
+            .lines()
+            .flat_map(|line| {
+                wrap_lines(
+                    vec![Span::styled(
+                        line.to_owned(),
+                        Style::default().fg(colors.ui.symbol),
+                    )],
+                    width,
+                )
+            })
+            .collect();
+    }
     let code_width = width.saturating_sub(gutter_width);
 
     // Language label header
@@ -617,6 +631,15 @@ mod tests {
     fn test_inline_code() {
         let result = render_markdown("This is `inline code` test", 100);
         assert_eq!(result.len(), 1);
+    }
+
+    #[test]
+    fn narrow_code_blocks_use_the_full_width_for_content() {
+        let lines = render_markdown("```rs\nabcdef\n```", 3);
+        assert_eq!(
+            lines.iter().map(Line::to_string).collect::<Vec<_>>(),
+            ["abc", "def"]
+        );
     }
 
     #[test]

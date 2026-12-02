@@ -85,8 +85,6 @@ use crate::ui::export::{
 use crate::ui::{get_theme, next_theme, SidebarKind};
 use crate::Language;
 
-const STREAM_FLUSH_INTERVAL_MS: u64 = 150;
-const STREAM_FLUSH_CHAR_THRESHOLD: usize = 32;
 const DEFAULT_SHELF_HEIGHT: u16 = 6;
 const TOOL_MONITOR_LINES_ENV: &str = "AMADEUS_TOOL_MONITOR_LINES";
 const DEFAULT_TOOL_MONITOR_LINES: u16 = 16;
@@ -126,39 +124,6 @@ fn apply_shift_modifier(c: char) -> char {
         '/' => '?',
         // Already shifted or non-shiftable characters pass through
         _ => c,
-    }
-}
-
-struct StreamingBuffer {
-    text: String,
-    last_flush: Instant,
-}
-
-impl StreamingBuffer {
-    fn new() -> Self {
-        Self {
-            text: String::new(),
-            last_flush: Instant::now(),
-        }
-    }
-
-    fn push(&mut self, delta: &str) {
-        self.text.push_str(delta);
-    }
-
-    fn should_flush(&self) -> bool {
-        let time_elapsed =
-            self.last_flush.elapsed() >= Duration::from_millis(STREAM_FLUSH_INTERVAL_MS);
-        let chars_accumulated = self.text.len() >= STREAM_FLUSH_CHAR_THRESHOLD;
-        time_elapsed || chars_accumulated
-    }
-
-    fn is_empty(&self) -> bool {
-        self.text.is_empty()
-    }
-
-    fn clear(&mut self) {
-        self.text.clear();
     }
 }
 
@@ -704,7 +669,7 @@ pub(crate) struct Session<C: LLMClient> {
     /// Whether the current stream is running in background
     is_background: bool,
     /// Buffer for streaming text before flushing to terminal
-    streaming_buffer: StreamingBuffer,
+    streaming_buffer: String,
     /// Flag to flush buffer before compaction
     flush_before_compaction: bool,
     /// Filter for removing internal tags
@@ -907,7 +872,7 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             approval_req_rx: None,
             compaction_result_rx: None,
             is_background: false,
-            streaming_buffer: StreamingBuffer::new(),
+            streaming_buffer: String::new(),
             flush_before_compaction: false,
             tag_filter: TagFilter::new(),
             current_shelf_height: DEFAULT_SHELF_HEIGHT,
@@ -1424,29 +1389,6 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         }
     }
 
-    fn find_flushable_index(&self, text: &str) -> Option<usize> {
-        // Find double newline which indicates end of paragraph
-        if let Some(idx) = text.find("\n\n") {
-            return Some(idx + 2);
-        }
-
-        // Also check if we have a closed code block that hasn't been flushed
-        // This is a bit trickier as we need to distinguish opening from closing fences
-        let mut count = 0;
-        for (idx, _) in text.match_indices("```") {
-            count += 1;
-            let last_idx = idx + 3;
-            // Check for newline after closing fence
-            if count % 2 == 0 {
-                if let Some(after) = text[last_idx..].find('\n') {
-                    return Some(last_idx + after + 1);
-                }
-            }
-        }
-
-        None
-    }
-
     fn max_shelf_height_for_terminal(&self, terminal_height: u16) -> u16 {
         let input_max = 12;
         let fixed_chrome = 2;
@@ -1457,34 +1399,11 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         &mut self,
         terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
     ) -> Result<()> {
-        if self.streaming_buffer.is_empty() {
-            self.messages.clear_streaming_text();
-            return Ok(());
-        }
-
-        while let Some(flush_idx) = self.find_flushable_index(&self.streaming_buffer.text) {
-            let flushed = self.streaming_buffer.text[..flush_idx].to_string();
-            let remaining = self.streaming_buffer.text[flush_idx..].to_string();
-
-            if flushed.is_empty() {
-                break;
-            }
-
-            self.insert_assistant_chunk_before(terminal, &flushed)?;
-            self.streaming_buffer.text = remaining;
-            self.messages
-                .update_streaming_text(&self.streaming_buffer.text);
-            self.sync_inline_viewport(terminal)?;
-        }
-
-        if !self.streaming_buffer.is_empty() {
-            let flushed = std::mem::take(&mut self.streaming_buffer.text);
-            self.insert_assistant_chunk_before(terminal, &flushed)?;
+        let text = std::mem::take(&mut self.streaming_buffer);
+        if !text.is_empty() {
+            self.insert_assistant_chunk_before(terminal, &text)?;
             self.messages.update_streaming_text("");
-            self.sync_inline_viewport(terminal)?;
         }
-
-        self.streaming_buffer.last_flush = Instant::now();
         Ok(())
     }
 
@@ -1494,16 +1413,11 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
     ) -> Result<()> {
         let remainder = self.tag_filter.finalize();
         if !remainder.is_empty() {
-            self.streaming_buffer.push(&remainder);
+            self.streaming_buffer.push_str(&remainder);
             self.current_text.push_str(&remainder);
         }
 
-        if !self.streaming_buffer.is_empty() {
-            let tail = self.streaming_buffer.text.clone();
-            self.insert_assistant_chunk_before(terminal, &tail)?;
-        }
-
-        self.streaming_buffer.clear();
+        self.flush_streaming_buffer(terminal)?;
         self.messages.clear_streaming_text();
         self.sync_inline_viewport(terminal)?;
         Ok(())
@@ -1512,7 +1426,7 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
     fn finalize_streaming_state_background(&mut self) {
         let remainder = self.tag_filter.finalize();
         if !remainder.is_empty() {
-            self.streaming_buffer.push(&remainder);
+            self.streaming_buffer.push_str(&remainder);
             self.current_text.push_str(&remainder);
         }
         self.streaming_buffer.clear();
@@ -1858,7 +1772,7 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
                 }
 
                 // Accumulate in buffer
-                self.streaming_buffer.push(&filtered_delta);
+                self.streaming_buffer.push_str(&filtered_delta);
                 self.current_text.push_str(&filtered_delta);
 
                 // Update internal state
@@ -1869,11 +1783,10 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
                 self.status_bar.update_text(&filtered_delta);
                 debug!(
                     total_len = self.current_text.len(),
-                    buffer_len = self.streaming_buffer.text.len(),
+                    buffer_len = self.streaming_buffer.len(),
                     "Streaming text accumulated"
                 );
-                self.messages
-                    .update_streaming_text(&self.streaming_buffer.text);
+                self.messages.update_streaming_text(&self.streaming_buffer);
             }
 
             AgentEvent::ThinkingDelta { delta } => {
@@ -3257,10 +3170,17 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             .saturating_add(transient_slash_response_height)
             .saturating_add(status_height)
             .saturating_add(footer_height);
-        let thought_max_height = size.height.saturating_sub(fixed_chrome_height);
+        let output_height = size.height.saturating_sub(fixed_chrome_height);
+        let preview = MessagesComponent::render_assistant_chunk(
+            &self.streaming_buffer,
+            self.messages.current_turn(),
+            main_width,
+            self.messages.should_prefix_current_turn(),
+        );
+        let preview_height = preview.len().min(usize::from(output_height)) as u16;
         let thought_height = self
             .messages
-            .thought_panel_height(main_width, thought_max_height);
+            .thought_panel_height(main_width, output_height - preview_height);
         let layout_area = Rect {
             width: main_width,
             ..size
@@ -3269,7 +3189,7 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([
-                    Constraint::Length(thought_height),
+                    Constraint::Length(thought_height + preview_height),
                     Constraint::Length(transient_slash_response_height),
                     Constraint::Length(input_height),
                     Constraint::Length(status_height),
@@ -3280,7 +3200,7 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([
-                    Constraint::Length(thought_height),
+                    Constraint::Length(thought_height + preview_height),
                     Constraint::Length(input_height),
                     Constraint::Length(status_height),
                     Constraint::Length(footer_height),
@@ -3288,7 +3208,11 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
                 .split(layout_area)
         };
 
-        let thought_area = layout[0];
+        let [thought_area, preview_area] = Layout::vertical([
+            Constraint::Length(thought_height),
+            Constraint::Length(preview_height),
+        ])
+        .areas(layout[0]);
         let (transient_slash_response_area, input_area, status_area, footer_area) =
             if transient_slash_response_height > 0 {
                 (layout[1], layout[2], layout[3], layout[4])
@@ -3300,6 +3224,15 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
 
         self.thought_area = thought_area;
         self.messages.render_thought_panel(frame, thought_area);
+        if preview_area.height > 0 {
+            let start = preview
+                .len()
+                .saturating_sub(usize::from(preview_area.height));
+            frame.render_widget(
+                Paragraph::new(preview.into_iter().skip(start).collect::<Vec<_>>()),
+                preview_area,
+            );
+        }
         self.render_transient_slash_response(frame, transient_slash_response_area);
         self.input.render(frame, input_area);
         self.status_bar.render(frame, status_area);
@@ -4282,13 +4215,6 @@ impl<C: LLMClient + Clone + 'static> App<C> {
             })?;
             self.record_tui_frame_from_buffer(completed.area, completed.buffer);
 
-            {
-                let session = self.active_session_mut();
-                if !session.streaming_buffer.is_empty() && session.streaming_buffer.should_flush() {
-                    session.flush_streaming_buffer(&mut terminal)?;
-                }
-            }
-
             self.poll_background_sessions(&mut terminal).await?;
 
             let active_idx = self.active_idx;
@@ -4394,10 +4320,6 @@ impl<C: LLMClient + Clone + 'static> App<C> {
                         }
 
                         let session = &mut self.sessions[active_idx];
-                        if !session.streaming_buffer.is_empty() && session.streaming_buffer.should_flush() {
-                            session.flush_streaming_buffer(&mut terminal)?;
-                        }
-
                         session.flush_unrendered_history(&mut terminal)?;
                         session.sync_inline_viewport(&mut terminal)?;
                         session.loading_indicator.tick();
