@@ -77,7 +77,13 @@ export function historyToTimeline(messages = []) {
       }
       if (block.type === "tool_result") {
         const target = toolItemsById.get(block.tool_use_id);
-        if (target) target.output = typeof block.content === "string" ? block.content : JSON.stringify(block.content);
+        if (target) {
+          target.output = typeof block.content === "string" ? block.content : JSON.stringify(block.content);
+          if (block.is_error) {
+            target.status = "error";
+            target.is_error = true;
+          }
+        }
       }
     }
     return items;

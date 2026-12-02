@@ -260,3 +260,13 @@ test("approval pauses preserve live activity and terminal states release it", ()
     assert.equal(ended.thinking, "");
   }
 });
+
+test("reloaded tool cards retain a failed result and its output", () => {
+  const [tool] = historyToTimeline([
+    { role: "assistant", content: [{ type: "tool_use", id: "read", name: "read_file", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "read", is_error: true, content: "File unavailable" }] },
+  ]);
+  assert.equal(tool.status, "error");
+  assert.equal(tool.is_error, true);
+  assert.equal(tool.output, "File unavailable");
+});
