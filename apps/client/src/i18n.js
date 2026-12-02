@@ -526,6 +526,7 @@ const ZH_CN = {
   "Conversation exported": "会话已导出",
   "Downloaded `{filename}`.": "已下载 `{filename}`。",
   "Nothing to cancel": "没有可取消的任务",
+  "Type /cancel to stop this turn": "输入 /cancel 停止当前轮次",
   "The current session has no active agent turn.": "当前会话没有正在运行的智能体。",
   "Command failed": "命令执行失败",
   Status: "状态",

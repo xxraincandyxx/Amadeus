@@ -836,7 +836,7 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
 .slash-palette { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(100% + 10px); border: 1px solid #464646; border-radius: 14px; background: #262626; box-shadow: 0 18px 48px rgba(0,0,0,.4); overflow: hidden; }
 .slash-palette-heading { min-height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--hairline); color: #8e8e8e; }
 .slash-palette-heading span { font-size: 11px; font-weight: 600; }
-.slash-palette-heading small { color: #696969; font-size: 10px; }
+.slash-palette-heading small { color: #a6a6a6; font-size: 10px; }
 .slash-command-list { max-height: min(390px, 48vh); overflow-y: auto; padding: 6px; scrollbar-color: #4b4b4b transparent; }
 .slash-command-list > button { width: 100%; min-height: 51px; display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 10px; border: 0; border-radius: 9px; padding: 6px 10px; background: transparent; color: #d5d5d5; cursor: pointer; text-align: left; }
 .slash-command-list > button.selected { background: #393939; }
@@ -845,8 +845,8 @@ html.is-tauri { --sheet-fill: color-mix(in srgb, #26262b 52%, transparent); }
 .slash-command-icon svg { width: 18px; height: 18px; }
 .slash-command-copy { min-width: 0; display: grid; grid-template-columns: max-content minmax(0,1fr); align-items: baseline; gap: 12px; }
 .slash-command-copy strong { color: #e3e3e3; font-size: 13px; font-weight: 600; }
-.slash-command-copy small { color: #8c8c8c; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slash-command-list code { color: #777; font: 10px var(--font-mono); white-space: nowrap; }
+.slash-command-copy small { color: #a6a6a6; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slash-command-list code { color: #a6a6a6; font: 10px var(--font-mono); white-space: nowrap; }
 
 .details-panel { position: static; z-index: 35; grid-column: 2; grid-row: 3 / 5; width: min(380px, 42vw); justify-self: end; display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--border); background: var(--bg); transform: translateX(100%); visibility: hidden; transition: transform .28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s .28s; }
 .workspace.details-open .details-panel { transform: none; visibility: visible; transition: transform .28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s; }

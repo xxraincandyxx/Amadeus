@@ -637,7 +637,7 @@ function App() {
 
   const submit = async (contentOverride) => {
     const content = (typeof contentOverride === "string" ? contentOverride : draft).trim();
-    if (!content || !activeId || busy) return;
+    if (!content || !activeId || (busy && parseSlashInput(content)?.name !== "cancel")) return;
     setDraft("");
     if (await executeSlashCommand(content)) return;
     setRuntime(activeId, (previous) => ({
@@ -1230,13 +1230,16 @@ function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCom
   const [selectedIndex, setSelectedIndex] = useState(0);
   const listRef = useRef(null);
   const [dismissedDraft, setDismissedDraft] = useState("");
-  const matches = useMemo(() => filterSlashCommands(draft), [draft]);
-  const paletteVisible = matches.length > 0 && dismissedDraft !== draft && !disabled && !busy;
+  const matches = useMemo(() => {
+    const commands = filterSlashCommands(draft);
+    return busy ? commands.filter((command) => command.name === "cancel") : commands;
+  }, [draft, busy]);
+  const paletteVisible = matches.length > 0 && dismissedDraft !== draft && !disabled;
 
   useEffect(() => {
     setSelectedIndex(0);
     if (dismissedDraft && dismissedDraft !== draft) setDismissedDraft("");
-  }, [draft, dismissedDraft]);
+  }, [draft, busy, dismissedDraft]);
 
   useEffect(() => {
     if (paletteVisible) listRef.current?.children[selectedIndex]?.scrollIntoView({ block: "nearest" });
@@ -1314,7 +1317,7 @@ function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCom
             rows="2"
             value={draft}
             placeholder={disabled ? t("Connect to the local Amadeus API to begin") : t("Ask Amadeus to inspect, explain, or build anything")}
-            disabled={disabled || busy}
+            disabled={disabled}
             aria-autocomplete="list"
             aria-controls={paletteVisible ? "slash-command-palette" : undefined}
             aria-expanded={paletteVisible}
@@ -1323,7 +1326,7 @@ function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCom
             onKeyDown={onKeyDown}
           />
           <div className="composer-footer">
-            <div className="composer-meta"><button aria-label={t("Add context")}><Plus /></button><span className="access-label"><WarningCircle />{t("Local full access")}</span></div>
+            <div className="composer-meta"><span className="access-label"><WarningCircle />{t("Local full access")}</span></div>
             <div className="composer-meta right">
               {tokenUsage && <span>{t("{percent}% context", { percent: tokenUsage.context_percent })}</span>}
               <span>{t("Default agent")}</span>
@@ -1332,7 +1335,7 @@ function Composer({ draft, disabled, busy, tokenUsage, onChange, onSubmit, onCom
           </div>
         </div>
       </div>
-      <div className="composer-hint">{t("Enter to send · Shift + Enter for a new line")}</div>
+      <div className="composer-hint">{busy ? t("Type /cancel to stop this turn") : t("Enter to send · Shift + Enter for a new line")}</div>
     </div>
   );
 }
