@@ -958,32 +958,35 @@ function Sidebar({ sessions, activeId, view, open, online, workspace, onSelect, 
       </div>
       <aside className={`sidebar ${open ? "open" : ""} ${collapsed ? "collapsed" : ""}`}>
         <div className="sidebar-titlebar-drag-region" data-tauri-drag-region aria-hidden="true" />
-        <div className="brand-row"><strong>Amadeus</strong></div>
-        <nav className="primary-nav" aria-label={t("Primary")}>
-          <button onClick={() => onCreate()}><Plus /><span>{t("New session")}</span></button>
-          <button className={view === "agents" ? "active" : ""} onClick={onAgents}><Robot /><span>{t("Agents")}</span><span className="nav-count">{sessions.length}</span></button>
-          <button className={view === "agent-designer" ? "active" : ""} onClick={onAgentDesigner}><TreeStructure /><span>{t("Agent designer")}</span></button>
-          <button className={view === "workflows" ? "active" : ""} onClick={onWorkflows}><FlowArrow /><span>{t("Task workflows")}</span></button>
-          <button className={view === "guide" ? "active" : ""} onClick={onGuide}><BookOpenText /><span>{t("Guide")}</span></button>
-          <button className={view === "tools" ? "active" : ""} onClick={onTools}><TerminalWindow /><span>{t("Tools")}</span></button>
-          <button className={view === "settings" ? "active" : ""} onClick={onSettings}><GearSix /><span>{t("Settings")}</span></button>
-          <button onClick={onContribute}><GithubLogo /><span>{t("Contribute")}</span></button>
-        </nav>
-        <div className="section-label">{t("Workspace")}</div>
-        <div className="project-label" title={workspace?.path || t("Workspace unavailable")}><FolderSimple /><span>{workspace?.name || "Amadeus"}</span></div>
-        <div className="session-list">
-          {rows.map(({ session, depth }) => (
-            <button
-              key={session.id}
-              className={`session-button ${view === "conversation" && session.id === activeId ? "active" : ""}`}
-              style={{ "--session-depth": depth }}
-              onClick={() => onSelect(session.id)}
-            >
-              {depth > 0 && <span className="session-branch" aria-hidden="true" />}
-              <span>{session.name}</span>
-              <i className={`status-dot ${session.status}`} title={statusLabel(session.status, t)} />
-            </button>
-          ))}
+        <div className="brand-row"><img src="/favicon.png" alt="" width="26" height="26" /><strong>Amadeus</strong></div>
+        <div className="sidebar-navigation">
+          <nav className="primary-nav" aria-label={t("Primary")}>
+            <button className="new-session-action" onClick={() => onCreate()}><Plus /><span>{t("New session")}</span></button>
+            <button aria-current={view === "agents" ? "page" : undefined} onClick={onAgents}><Robot /><span>{t("Agents")}</span><span className="nav-count">{sessions.length}</span></button>
+            <button aria-current={view === "agent-designer" ? "page" : undefined} onClick={onAgentDesigner}><TreeStructure /><span>{t("Agent designer")}</span></button>
+            <button aria-current={view === "workflows" ? "page" : undefined} onClick={onWorkflows}><FlowArrow /><span>{t("Task workflows")}</span></button>
+            <button aria-current={view === "guide" ? "page" : undefined} onClick={onGuide}><BookOpenText /><span>{t("Guide")}</span></button>
+            <button aria-current={view === "tools" ? "page" : undefined} onClick={onTools}><TerminalWindow /><span>{t("Tools")}</span></button>
+            <button aria-current={view === "settings" ? "page" : undefined} onClick={onSettings}><GearSix /><span>{t("Settings")}</span></button>
+            <button onClick={onContribute}><GithubLogo /><span>{t("Contribute")}</span></button>
+          </nav>
+          <div className="section-label">{t("Workspace")}</div>
+          <div className="project-label" title={workspace?.path || t("Workspace unavailable")}><FolderSimple /><span>{workspace?.name || "Amadeus"}</span></div>
+          <div className="session-list">
+            {rows.map(({ session, depth }) => (
+              <button
+                key={session.id}
+                className="session-button"
+                aria-current={view === "conversation" && session.id === activeId ? "page" : undefined}
+                style={{ "--session-depth": depth }}
+                onClick={() => onSelect(session.id)}
+              >
+                {depth > 0 && <span className="session-branch" aria-hidden="true" />}
+                <span>{session.name}</span>
+                <i className={`status-dot ${session.status}`} title={statusLabel(session.status, t)} />
+              </button>
+            ))}
+          </div>
         </div>
         <div className="sidebar-footer">
           <div className="connection"><i className={online ? "online" : "offline"} /><span>{online ? t("Local API connected") : t("API unavailable")}</span></div>
