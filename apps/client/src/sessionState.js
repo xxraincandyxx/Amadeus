@@ -147,7 +147,7 @@ function joinThinking(providerThinking, taggedThinking) {
 
 export function reduceEvent(state, eventName, payload) {
   const timeline = [...state.timeline];
-  const tools = { ...state.tools };
+  let tools = { ...state.tools };
   let streamingText = state.streamingText;
   let thinking = state.thinking;
   let rawStreamingText = state.rawStreamingText || "";
@@ -205,8 +205,8 @@ export function reduceEvent(state, eventName, payload) {
     thinkingStartedAt = null;
     thinkingEndedAt = null;
   };
-  const turnEnded = eventName === "done"
-    || (eventName === "session_state" && status && status !== "running" && (Boolean(thinking.trim()) || Boolean(streamingText.trim())));
+  const turnEnded = eventName === "done" || eventName === "error"
+    || (eventName === "session_state" && ["idle", "completed", "failed", "closed"].includes(status));
 
   if (eventName === "tool_start") {
     tools[payload.id] = { ...payload, kind: "tool", status: "running", output: "", inputText: "" };
@@ -231,10 +231,11 @@ export function reduceEvent(state, eventName, payload) {
   if (eventName === "token_usage") tokenUsage = payload;
   if (turnEnded) {
     finalizeTurn();
+    tools = {};
+    approvals = [];
     if (eventName === "done") status = "completed";
   }
   if (eventName === "error") {
-    finalizeTurn();
     timeline.push({ id: `error-${Date.now()}`, kind: "error", text: payload.message || payload.error || "The agent reported an unknown error." });
     status = "failed";
   }

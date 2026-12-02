@@ -243,3 +243,20 @@ test("history refresh drops legacy unavailable-reasoning placeholders", () => {
 
   assert.deepEqual(preserveThinkingTimeline(hydrated, [unavailable, ...hydrated, unavailable]), hydrated);
 });
+
+test("approval pauses preserve live activity and terminal states release it", () => {
+  const started = reduceEvent(runtime, "tool_start", { id: "read", name: "read_file" });
+  const thinking = reduceEvent(started, "thinking", { delta: "Inspect the fixture." });
+  const requested = reduceEvent(thinking, "approval_request", { id: "review" });
+  const paused = reduceEvent(requested, "session_state", { status: "awaiting_approval" });
+  assert.equal(paused.thinking, thinking.thinking);
+  assert.equal(paused.tools.read.status, "running");
+  assert.equal(paused.approvals.length, 1);
+
+  for (const [event, payload] of [["session_state", { status: "idle" }], ["done", {}], ["error", { message: "Interrupted" }]]) {
+    const ended = reduceEvent(paused, event, payload);
+    assert.deepEqual(ended.tools, {});
+    assert.deepEqual(ended.approvals, []);
+    assert.equal(ended.thinking, "");
+  }
+});

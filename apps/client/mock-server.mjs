@@ -36,6 +36,7 @@ const histories = new Map([[coordinatorId, [
   { role: "assistant", content: [{ type: "text", text: "The multi-agent workspace is verified across desktop and mobile layouts." }] },
 ]]]);
 const listeners = new Map();
+const turnTimers = new Map();
 const host = process.env.AMADEUS_MOCK_HOST || "127.0.0.1";
 const port = Number(process.env.AMADEUS_MOCK_PORT || 3000);
 
@@ -46,6 +47,11 @@ function json(response, status, payload) {
 
 function emit(sessionId, event, payload) {
   for (const response of listeners.get(sessionId) || []) response.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+}
+
+function stopTurn(sessionId) {
+  for (const timer of turnTimers.get(sessionId) || []) clearTimeout(timer);
+  turnTimers.delete(sessionId);
 }
 
 function readBody(request) {
@@ -74,7 +80,7 @@ const server = http.createServer(async (request, response) => {
     const session = sessions.find((item) => item.id === sessionId);
     if (!session) return json(response, 404, { error: "SessionNotFound", message: "Session not found" });
     if (parts.length === 3 && request.method === "GET") return json(response, 200, session);
-    if (parts.length === 3 && request.method === "DELETE") { session.status = "closed"; return json(response, 200, { success: true }); }
+    if (parts.length === 3 && request.method === "DELETE") { stopTurn(sessionId); session.status = "closed"; return json(response, 200, { success: true }); }
     if (parts[3] === "history") return json(response, 200, { messages: histories.get(sessionId) || [], total: histories.get(sessionId)?.length || 0 });
     if (parts[3] === "approvals") return json(response, 200, []);
     if (parts[3] === "compact" && request.method === "POST") {
@@ -87,7 +93,7 @@ const server = http.createServer(async (request, response) => {
       emit(sessionId, "compaction", { original_count: originalCount, compacted_count: compactedCount, tokens_saved: originalTokens - newTokens, messages_summarized: originalCount - compactedCount });
       return json(response, 200, { original_count: originalCount, compacted_count: compactedCount, original_tokens: originalTokens, new_tokens: newTokens, tokens_saved: originalTokens - newTokens, messages_summarized: originalCount - compactedCount, status: originalCount > 1 ? "compressed" : "noop" });
     }
-    if (parts[3] === "cancel") { session.status = "idle"; emit(sessionId, "session_state", session); return json(response, 200, { success: true }); }
+    if (parts[3] === "cancel" && request.method === "POST") { stopTurn(sessionId); session.status = "idle"; emit(sessionId, "session_state", session); return json(response, 200, { success: true }); }
     if (parts[3] === "events") {
       response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive", "Access-Control-Allow-Origin": "*" });
       const current = listeners.get(sessionId) || new Set(); current.add(response); listeners.set(sessionId, current);
@@ -98,19 +104,47 @@ const server = http.createServer(async (request, response) => {
       request.on("close", () => current.delete(response)); return;
     }
     if (parts[3] === "messages" && request.method === "POST") {
-      const body = await readBody(request); const history = histories.get(sessionId) || [];
-      history.push({ role: "user", content: [{ type: "text", text: body.content }] }); session.status = "running";
-      json(response, 202, { accepted: true, session_id: sessionId }); emit(sessionId, "session_state", session);
-      setTimeout(() => emit(sessionId, "thinking", { delta: "I’ll inspect the relevant files and verify the implementation path." }), 120);
-      setTimeout(() => emit(sessionId, "tool_start", { id: "tool-demo", name: "bash", command: "cargo check --features full", parent_id: null }), 500);
-      setTimeout(() => emit(sessionId, "tool_output", { id: "tool-demo", delta: "Checking amadeus v0.1.0\n", parent_id: null }), 900);
-      setTimeout(() => emit(sessionId, "tool_done", { id: "tool-demo", name: "bash", output: "Finished dev profile", is_error: false, parent_id: null }), 1300);
+      const body = await readBody(request);
+      if (session.status === "closed" || turnTimers.has(sessionId)) {
+        return json(response, 409, { error: "SessionUnavailable", message: "Session cannot accept a turn" });
+      }
+      const timers = [];
+      turnTimers.set(sessionId, timers);
+      const schedule = (delay, callback) => timers.push(setTimeout(callback, delay));
+      const toolId = randomUUID();
+      const command = "cargo check --features full";
+      const thinking = "I’ll inspect the relevant files and verify the implementation path.";
+      const output = "Finished dev profile";
+      histories.get(sessionId).push({ role: "user", content: [{ type: "text", text: body.content }] });
+      session.status = "running";
+      json(response, 202, { accepted: true, session_id: sessionId });
+      emit(sessionId, "session_state", session);
+      schedule(120, () => emit(sessionId, "thinking", { delta: thinking }));
+      schedule(500, () => {
+        emit(sessionId, "tool_start", { id: toolId, name: "bash", command, parent_id: null });
+        emit(sessionId, "tool_input", { id: toolId, delta: JSON.stringify({ command }) });
+      });
+      schedule(900, () => emit(sessionId, "tool_output", { id: toolId, delta: "Checking amadeus v0.1.0\n", parent_id: null }));
+      schedule(1300, () => {
+        histories.get(sessionId).push(
+          { role: "assistant", content: [{ type: "thinking", thinking }, { type: "tool_use", id: toolId, name: "bash", input: { command } }] },
+          { role: "user", content: [{ type: "tool_result", tool_use_id: toolId, content: output }] },
+        );
+        emit(sessionId, "tool_done", { id: toolId, name: "bash", output, is_error: false, parent_id: null });
+      });
       const answer = "## Verification complete\n\nThe React workspace now renders **GitHub-flavored Markdown** safely.\n\n- Streaming content updates in place\n- Tables remain horizontally scrollable\n- Fenced code includes a copy action\n\n| Capability | Status |\n| --- | --- |\n| Reasoning disclosure | Available |\n| Markdown rendering | Available |\n\n```rust\ncargo check --features full\n```";
       const answerChunks = [answer.slice(0, 72), answer.slice(72, 188), answer.slice(188)];
       answerChunks.forEach((content, index) => {
-        setTimeout(() => emit(sessionId, "text", { content }), 1500 + index * 120);
+        schedule(1500 + index * 120, () => emit(sessionId, "text", { content }));
       });
-      setTimeout(() => { history.push({ role: "assistant", content: [{ type: "text", text: answer }] }); session.status = "completed"; emit(sessionId, "token_usage", { input_tokens: 1834, output_tokens: 211, total_tokens: 2045, context_percent: 4 }); emit(sessionId, "done", { stop_reason: "end_turn", result: { text: answer, tool_calls: [] } }); emit(sessionId, "session_state", session); }, 1900);
+      schedule(1900, () => {
+        turnTimers.delete(sessionId);
+        histories.get(sessionId).push({ role: "assistant", content: [{ type: "text", text: answer }] });
+        session.status = "completed";
+        emit(sessionId, "token_usage", { input_tokens: 1834, output_tokens: 211, total_tokens: 2045, context_percent: 4 });
+        emit(sessionId, "done", { stop_reason: "end_turn", result: { text: answer, tool_calls: [] } });
+        emit(sessionId, "session_state", session);
+      });
       return;
     }
   }
