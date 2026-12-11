@@ -533,7 +533,7 @@ async fn typing_in_normal_mode_restores_input_focus() {
 }
 
 #[tokio::test]
-async fn quit_shortcut_still_works_in_normal_mode() {
+async fn q_key_in_normal_mode_types_into_input() {
     let mut app = test_app();
     let session = active_session_mut(&mut app);
     session.mode = super::AppMode::Normal;
@@ -543,7 +543,139 @@ async fn quit_shortcut_still_works_in_normal_mode() {
         .await
         .expect("normal key handling should succeed");
 
+    assert!(!session.should_quit);
+    assert_eq!(session.mode, super::AppMode::Input);
+    assert_eq!(session.input.get_input(), "q");
+}
+
+#[tokio::test]
+async fn q_key_in_empty_input_types_instead_of_quitting() {
+    let mut terminal = test_terminal();
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    session.mode = super::AppMode::Input;
+
+    session
+        .handle_input_key(KeyEvent::from(KeyCode::Char('q')), &mut terminal)
+        .await
+        .expect("q handling should succeed");
+
+    assert!(!session.should_quit);
+    assert_eq!(session.input.get_input(), "q");
+}
+
+#[tokio::test]
+async fn ctrl_c_arms_exit_confirmation_in_normal_mode() {
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    session.mode = super::AppMode::Normal;
+
+    session
+        .handle_normal_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL))
+        .await
+        .expect("ctrl+c handling should succeed");
+
+    assert!(!session.should_quit);
+    assert!(session.exit_confirm_at.is_some());
+    assert_eq!(
+        session.footer.status_message(),
+        Some(crate::ui::i18n::text("exit.press_again"))
+    );
+}
+
+#[tokio::test]
+async fn second_ctrl_c_within_window_quits_in_normal_mode() {
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    session.mode = super::AppMode::Normal;
+
+    session
+        .handle_normal_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL))
+        .await
+        .expect("first ctrl+c should arm exit");
+    assert!(!session.should_quit);
+
+    session
+        .handle_normal_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL))
+        .await
+        .expect("second ctrl+c should quit");
+
     assert!(session.should_quit);
+}
+
+#[tokio::test]
+async fn other_keys_disarm_pending_exit_confirmation() {
+    let mut terminal = test_terminal();
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    session.mode = super::AppMode::Normal;
+
+    session
+        .handle_key(
+            KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+            &mut terminal,
+        )
+        .await
+        .expect("ctrl+c handling should succeed");
+    session
+        .handle_key(KeyEvent::from(KeyCode::Char('h')), &mut terminal)
+        .await
+        .expect("char handling should succeed");
+
+    assert!(!session.should_quit);
+    assert!(session.exit_confirm_at.is_none());
+    assert!(session.footer.status_message().is_none());
+}
+
+#[tokio::test]
+async fn ctrl_c_in_empty_input_arms_exit_then_quits_on_second_press() {
+    let mut terminal = test_terminal();
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    session.mode = super::AppMode::Input;
+
+    session
+        .handle_input_key(
+            KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+            &mut terminal,
+        )
+        .await
+        .expect("first ctrl+c should arm exit");
+    assert!(!session.should_quit);
+    assert!(session.exit_confirm_at.is_some());
+
+    session
+        .handle_input_key(
+            KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+            &mut terminal,
+        )
+        .await
+        .expect("second ctrl+c should quit");
+
+    assert!(session.should_quit);
+}
+
+#[tokio::test]
+async fn ctrl_c_with_input_text_clears_input_without_arming_exit() {
+    let mut terminal = test_terminal();
+    let mut app = test_app();
+    let session = active_session_mut(&mut app);
+    session.mode = super::AppMode::Input;
+
+    session
+        .handle_input_key(KeyEvent::from(KeyCode::Char('h')), &mut terminal)
+        .await
+        .expect("char handling should succeed");
+    session
+        .handle_input_key(
+            KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+            &mut terminal,
+        )
+        .await
+        .expect("ctrl+c handling should succeed");
+
+    assert!(!session.should_quit);
+    assert!(session.exit_confirm_at.is_none());
     assert!(session.input.get_input().is_empty());
 }
 

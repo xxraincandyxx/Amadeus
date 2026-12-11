@@ -644,6 +644,7 @@ pub(crate) struct Session<C: LLMClient> {
     status_bar: StatusBar,
     sidebar: Option<Sidebar>,
     should_quit: bool,
+    exit_confirm_at: Option<Instant>,
     workdir: PathBuf,
     stream_rx: Option<mpsc::Receiver<AgentEvent>>,
     stream_abort: Option<tokio::task::JoinHandle<()>>,
@@ -860,6 +861,7 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             status_bar,
             sidebar: None,
             should_quit: false,
+            exit_confirm_at: None,
             workdir,
             stream_rx: None,
             stream_abort: None,
@@ -2003,11 +2005,34 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         Ok(SessionAction::None)
     }
 
+    const EXIT_CONFIRM_WINDOW: Duration = Duration::from_secs(3);
+
+    fn exit_is_confirmed(&self) -> bool {
+        matches!(self.exit_confirm_at, Some(at) if at.elapsed() <= Self::EXIT_CONFIRM_WINDOW)
+    }
+
+    fn arm_exit_confirmation(&mut self) {
+        self.exit_confirm_at = Some(Instant::now());
+        self.footer
+            .set_status_message(crate::ui::i18n::text("exit.press_again"));
+    }
+
+    fn disarm_exit_confirmation(&mut self) {
+        if self.exit_confirm_at.take().is_some() {
+            self.footer.clear_status_message();
+        }
+    }
+
     async fn handle_key(
         &mut self,
         key: crossterm::event::KeyEvent,
         terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
     ) -> Result<()> {
+        if !(key.modifiers.contains(KeyModifiers::CONTROL)
+            && matches!(key.code, KeyCode::Char('c' | 'C')))
+        {
+            self.disarm_exit_confirmation();
+        }
         self.update_key_chord_hint(key);
         match self.mode {
             AppMode::Normal => self.handle_normal_key(key).await,
@@ -2181,9 +2206,12 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
         }
 
         match (key.modifiers, key.code) {
-            (KeyModifiers::NONE, KeyCode::Char('q'))
-            | (KeyModifiers::CONTROL, KeyCode::Char('c' | 'C')) => {
-                self.should_quit = true;
+            (KeyModifiers::CONTROL, KeyCode::Char('c' | 'C')) => {
+                if self.exit_is_confirmed() {
+                    self.should_quit = true;
+                } else {
+                    self.arm_exit_confirmation();
+                }
             }
             (KeyModifiers::CONTROL, KeyCode::Char('d')) => {
                 self.should_quit = true;
@@ -2374,7 +2402,11 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             }
             (KeyModifiers::CONTROL, KeyCode::Char('c' | 'C')) => {
                 if self.input.get_input().trim().is_empty() {
-                    self.should_quit = true;
+                    if self.exit_is_confirmed() {
+                        self.should_quit = true;
+                    } else {
+                        self.arm_exit_confirmation();
+                    }
                 } else {
                     self.input.clear();
                 }
@@ -2494,13 +2526,6 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             }
             (KeyModifiers::ALT, KeyCode::Char('s')) => {
                 self.toggle_sidebar(SidebarKind::Skills);
-            }
-            (KeyModifiers::NONE, KeyCode::Char('q')) => {
-                if self.input.get_input().trim().is_empty() && self.stream_rx.is_none() {
-                    self.should_quit = true;
-                } else if self.stream_rx.is_none() {
-                    self.input.handle_char('q');
-                }
             }
             (KeyModifiers::NONE, KeyCode::Backspace) => {
                 if self.stream_rx.is_none() {
@@ -2880,8 +2905,8 @@ impl<C: LLMClient + Clone + 'static> Session<C> {
             return Ok(());
         }
 
-        if trimmed.is_empty() || trimmed == "q" || trimmed == "exit" {
-            if trimmed == "q" || trimmed == "exit" {
+        if trimmed.is_empty() || trimmed == "exit" {
+            if trimmed == "exit" {
                 self.should_quit = true;
             }
             self.input.clear();

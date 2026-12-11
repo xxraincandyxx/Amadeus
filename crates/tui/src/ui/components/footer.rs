@@ -214,6 +214,12 @@ impl Footer {
         self.status_message_expiry = None;
     }
 
+    /// Current transient status message, if one is showing.
+    #[cfg(test)]
+    pub(crate) fn status_message(&self) -> Option<&str> {
+        self.info.status_message.as_deref()
+    }
+
     pub fn set_key_chord_hint(&mut self, hint: Option<String>) {
         self.info.key_chord_hint = hint;
     }
