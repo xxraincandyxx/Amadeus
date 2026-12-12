@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" font-family="-apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d1d"/>
+      <stop offset="1" stop-color="#111111"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.8" fill="#f0f0f0" opacity="0.04"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#a7a7a7"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="1200" fill="url(#bgGrad)"/>
+  <rect width="900" height="1200" fill="url(#dotGrid)"/>
+  <g fill="none" stroke="#a72f42" stroke-opacity="0.10">
+    <circle cx="820" cy="120" r="90"/>
+    <circle cx="820" cy="120" r="160"/>
+  </g>
+
+  <g transform="translate(96,106)" stroke="#a72f42" fill="none">
+    <circle r="14" stroke-width="3"/>
+    <g stroke-width="3">
+      <line x1="0" y1="-7" x2="0" y2="-15"/>
+      <line x1="6.1" y1="3.5" x2="13" y2="7.5"/>
+      <line x1="-6.1" y1="3.5" x2="-13" y2="7.5"/>
+    </g>
+    <g fill="#a72f42" stroke="none">
+      <circle cx="0" cy="-19" r="4"/>
+      <circle cx="16.5" cy="9.5" r="4"/>
+      <circle cx="-16.5" cy="9.5" r="4"/>
+    </g>
+  </g>
+  <text x="140" y="116" font-size="28" font-weight="600" letter-spacing="3" fill="#a7a7a7">MEMORY + RAG</text>
+
+  <rect x="140" y="260" width="500" height="84" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="180" y="296" font-size="30" font-weight="600" fill="#f0f0f0">Short-term</text>
+  <text x="180" y="328" font-size="22" fill="#949494">live context · one session</text>
+  <text x="660" y="310" font-size="22" fill="#949494" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">history</text>
+
+  <line x1="450" y1="348" x2="450" y2="390" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <rect x="140" y="398" width="500" height="84" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="180" y="434" font-size="30" font-weight="600" fill="#f0f0f0">Mid-term</text>
+  <text x="180" y="466" font-size="22" fill="#949494">tasks, decisions, resolutions</text>
+  <text x="660" y="448" font-size="22" fill="#949494" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">on disk</text>
+
+  <line x1="450" y1="486" x2="450" y2="528" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <rect x="140" y="536" width="500" height="84" rx="16" fill="#a72f42" fill-opacity="0.10" stroke="#a72f42" stroke-width="2"/>
+  <text x="180" y="572" font-size="30" font-weight="600" fill="#f0f0f0">Long-term</text>
+  <text x="180" y="604" font-size="22" fill="#a7a7a7">durable facts and semantics</text>
+  <text x="660" y="586" font-size="22" fill="#a7a7a7" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">permanent</text>
+
+  <text x="140" y="700" font-size="24" fill="#949494">compaction retires context → records survive the tiers</text>
+
+  <!-- vector store grid -->
+  <g>
+    <rect x="140" y="736" width="380" height="120" rx="14" fill="#1b1b1b" stroke="#2a2a2a"/>
+    <g fill="#3a3a3a">
+      <circle cx="188" cy="780" r="9"/><circle cx="238" cy="780" r="9"/><circle cx="288" cy="780" r="9"/>
+      <circle cx="338" cy="780" r="9"/><circle cx="388" cy="780" r="9"/><circle cx="438" cy="780" r="9"/>
+      <circle cx="188" cy="826" r="9"/><circle cx="288" cy="826" r="9"/><circle cx="388" cy="826" r="9"/>
+      <circle cx="438" cy="826" r="9"/>
+    </g>
+    <g fill="#a72f42">
+      <circle cx="238" cy="826" r="9"/><circle cx="338" cy="826" r="9"/>
+    </g>
+    <text x="560" y="806" font-size="24" fill="#a7a7a7" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">RAG vector</text>
+    <text x="560" y="840" font-size="24" fill="#a7a7a7" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">store</text>
+  </g>
+
+  <text x="90" y="950" font-size="56" font-weight="700" fill="#f0f0f0">Memory that survives</text>
+  <text x="90" y="1020" font-size="29" fill="#a7a7a7">Short, mid and long-term tiers with a compaction</text>
+  <text x="90" y="1062" font-size="29" fill="#a7a7a7">hand-off, plus a persistent RAG vector store.</text>
+  <rect x="90" y="1108" width="140" height="8" rx="4" fill="#a72f42"/>
+</svg>

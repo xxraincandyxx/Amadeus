@@ -1,39 +1,47 @@
-<div align="center">
+<p align="center">
+  <img src="docs/images/hero-zh.svg" alt="Amadeus — 可组合、多供应商的 Rust 智能体框架" width="100%">
+</p>
 
-[English](README.md) · 简体中文
+<h1 align="center">Amadeus</h1>
 
-# Amadeus
+<p align="center">
+  可组合、多供应商的 Rust 智能体框架——<br>
+  <b>类型化工作流 · ReAct 循环 · 分层记忆 · RAG</b>，配以原生 macOS 应用、TUI 与 REST API。
+</p>
 
-**可组合、多供应商的 Rust 智能体框架。**
+<p align="center">
+  <a href="https://github.com/xxraincandyxx/Amadeus/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/xxraincandyxx/Amadeus/ci.yml?branch=master&style=flat-square&label=CI"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+  <a href="https://www.rust-lang.org"><img alt="Rust" src="https://img.shields.io/badge/rust-stable-orange?style=flat-square"></a>
+  <img alt="macOS · Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-211e18?style=flat-square">
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square"></a>
+</p>
 
-类型化工作流 · ReAct 智能体循环 · 分层记忆 · RAG · 原生 macOS 应用、TUI 与 REST API
+<p align="center">
+  <a href="README.md">English</a> · <b>简体中文</b>
+</p>
 
-[![CI](https://github.com/xxraincandyxx/Amadeus/actions/workflows/ci.yml/badge.svg)](https://github.com/xxraincandyxx/Amadeus/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/rust-1.70%2B-orange.svg)](https://www.rust-lang.org)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)](#)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+<p align="center">
+  <a href="#它能做什么">它能做什么</a> · <a href="#预览">预览</a> · <a href="#快速开始">快速开始</a> · <a href="#架构">架构</a> · <a href="#分层记忆">分层记忆</a> · <a href="#接入方式">接入方式</a> · <a href="#文档">文档</a>
+</p>
 
-[亮点](#亮点) · [预览](#预览) · [快速开始](#快速开始) · [架构](#架构) · [分层记忆](#分层记忆) · [接入方式](#接入方式) · [文档](#文档)
+<p align="center">
+  <img src="docs/images/promo-frontends-zh.svg" width="23.5%" alt="一套运行时，四种驱动——桌面应用、TUI、HTTP API、Python SDK">
+  <img src="docs/images/promo-providers-zh.svg" width="23.5%" alt="一套 trait，通吃模型——Anthropic Claude 与 OpenAI GPT 走 LLMClient">
+  <img src="docs/images/promo-safety-zh.svg" width="23.5%" alt="三层安全门——钩子、权限、审批">
+  <img src="docs/images/promo-memory-zh.svg" width="23.5%" alt="记得住的记忆——分层记忆外加 RAG 向量库">
+</p>
 
-</div>
+## 它能做什么
 
----
-
-## 亮点
-
-- **macOS 原生桌面应用（主力客户端）** — 原生 WebView 工作区，内嵌托管服务器：实时会话、工具、审批、检查点。
-- **可组合的智能体架构** — 类型化异步工作流，一个注册表容纳多个可配置智能体；模型与工具皆为注入资源。
-- **多供应商大模型** — 通过通用 `LLMClient` trait 同时支持 Anthropic Claude 与 OpenAI GPT。
+- **一套运行时，四种驱动** — macOS 原生应用、浏览器工作区、终端 TUI、REST + SSE API 与 Python SDK，全部跑在同一套核心运行时上。
+- **多供应商大模型** — 通过通用 `LLMClient` trait 支持 Anthropic Claude 与 OpenAI GPT；任何 OpenAI 兼容的本地模型也能即插即用。
 - **ReAct 智能体循环** — 流式回合执行：工具调用、上下文压缩、可重试错误。
+- **可组合的智能体架构** — 类型化异步工作流与多智能体编排：按能力路由、优先级任务队列。
+- **三层安全防护** — 钩子、权限模式与 Auto / Ask / Strict 审批，覆盖每一次工具调用。
+- **分层记忆 + RAG** — 短 / 中 / 长期记忆随压缩沉淀，外加持久化向量库（详见[分层记忆](#分层记忆)）。
 - **可扩展工具系统** — 内置 shell、文件、搜索、网页工具；经 `Tool` trait 注册自定义工具；支持 MCP。
-- **三层安全防护** — 钩子、权限模式、Auto / Ask / Strict 审批策略。
-- **多智能体协同** — 独立智能体档案、按能力路由、优先级任务队列。
-- **分层记忆 + RAG** — 短/中/长期记忆，外加可插拔嵌入向量的持久化向量库（详见[分层记忆](#分层记忆)）。
-- **HTTP API** — Axum REST + SSE，30+ 端点；所有客户端共享的后端。
-- **交互式 TUI（次要客户端）** — 内联 ratatui 终端界面：审批、12 套主题、会话导出。
-- **遥测** — 结构化事件记录，可插拔 sink。
-- **会话管理** — 持久化、恢复、可回滚检查点、Markdown/JSON 导出。
+- **会话与检查点** — 持久化、恢复、回滚、Markdown/JSON 导出；结构化遥测，可插拔 sink。
 
 ## 预览
 
@@ -58,7 +66,7 @@
 
 ### 准备工作
 
-- Rust 1.70 或更高版本
+- Rust（stable）与 Cargo
 - Anthropic 或 OpenAI 的 API key — 或者使用本地模型（见[运行本地模型](#运行本地模型无需-api-密钥)）
 
 ### 安装
@@ -94,6 +102,12 @@ npm run desktop:build
 
 应用会在 3000 端口启动并托管自己的服务器；若该端口已被占用则直接复用。详见 [docs/MACOS_APP.md](docs/MACOS_APP.md)。
 
+### 交互式终端 UI
+
+```bash
+cargo run --features full
+```
+
 ### HTTP API 服务器
 
 ```bash
@@ -102,12 +116,6 @@ cargo run --features full -- --server
 
 # 自定义端口
 cargo run --features full -- --server 8080
-```
-
-### 交互式终端 UI（次要）
-
-```bash
-cargo run --features full
 ```
 
 ### 运行本地模型（无需 API 密钥）
@@ -299,7 +307,7 @@ asyncio.run(main())
   <strong>交互式 TUI</strong> — 流式 ReAct 回合：工具分组与状态栏页脚
 </p>
 
-终端 UI 是内联模式应用，位于终端底部，上方为可滚动的对话历史。
+终端 UI 是内联模式应用，位于终端底部，上方为可滚动的对话历史。连按两次 <kbd>Ctrl+C</kbd> 退出（第一次会显示提示）。
 
 <details>
 <summary><strong>布局、快捷键与命令</strong></summary>
@@ -316,6 +324,7 @@ asyncio.run(main())
 | 按键 | 动作 |
 |------|------|
 | `Enter` | 提交输入 |
+| `Ctrl+C` ×2 | 退出（第一次显示提示） |
 | `Ctrl+T` | 切换主题（12 套内置） |
 | `Shift+B` | 切换文件浏览器 |
 | `Alt+S` | 切换技能浏览器 |
@@ -325,6 +334,13 @@ asyncio.run(main())
 **斜杠命令**包含 `/compact`、`/context`、`/hooks`、`/language`、`/rewind`。会话可导出 Markdown 或 JSON，包含完整会话元数据、配置快照、上下文报告与统计信息。
 
 </details>
+
+## 宣传素材
+
+README 中的封面与宣传卡片均为手工维护的 SVG，见
+[`docs/images/`](docs/images/)。配色取自
+[`docs/WEB_DESIGN_SYSTEM.md`](docs/WEB_DESIGN_SYSTEM.md) 的产品色板
+（`#171717` 画布、`#a72f42` 强调色），图形为「红环三分支」产品印记。
 
 ## 文档
 

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" font-family="-apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d1d"/>
+      <stop offset="1" stop-color="#111111"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.8" fill="#f0f0f0" opacity="0.04"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#a7a7a7"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="1200" fill="url(#bgGrad)"/>
+  <rect width="900" height="1200" fill="url(#dotGrid)"/>
+  <g fill="none" stroke="#a72f42" stroke-opacity="0.10">
+    <circle cx="820" cy="120" r="90"/>
+    <circle cx="820" cy="120" r="160"/>
+  </g>
+
+  <g transform="translate(96,106)" stroke="#a72f42" fill="none">
+    <circle r="14" stroke-width="3"/>
+    <g stroke-width="3">
+      <line x1="0" y1="-7" x2="0" y2="-15"/>
+      <line x1="6.1" y1="3.5" x2="13" y2="7.5"/>
+      <line x1="-6.1" y1="3.5" x2="-13" y2="7.5"/>
+    </g>
+    <g fill="#a72f42" stroke="none">
+      <circle cx="0" cy="-19" r="4"/>
+      <circle cx="16.5" cy="9.5" r="4"/>
+      <circle cx="-16.5" cy="9.5" r="4"/>
+    </g>
+  </g>
+  <text x="140" y="116" font-size="28" font-weight="600" letter-spacing="3" fill="#a7a7a7">多供应商模型</text>
+
+  <rect x="120" y="280" width="300" height="72" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="270" y="325" font-size="28" fill="#f0f0f0" text-anchor="middle">Anthropic Claude</text>
+  <rect x="480" y="280" width="300" height="72" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="630" y="325" font-size="28" fill="#f0f0f0" text-anchor="middle">OpenAI GPT</text>
+
+  <line x1="290" y1="356" x2="400" y2="462" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="610" y1="356" x2="500" y2="462" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <rect x="240" y="470" width="420" height="84" rx="18" fill="#a72f42" fill-opacity="0.10" stroke="#a72f42" stroke-width="2"/>
+  <text x="450" y="522" font-size="30" fill="#f0f0f0" text-anchor="middle" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">LLMClient</text>
+
+  <line x1="450" y1="554" x2="450" y2="646" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <rect x="280" y="654" width="340" height="72" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="450" y="699" font-size="28" fill="#f0f0f0" text-anchor="middle">ReAct 智能体循环</text>
+
+  <text x="450" y="800" font-size="24" fill="#949494" text-anchor="middle" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">+ 任意 OpenAI 兼容本地服务</text>
+
+  <text x="90" y="950" font-size="56" font-weight="700" fill="#f0f0f0">一套 trait，通吃模型</text>
+  <text x="90" y="1020" font-size="29" fill="#a7a7a7">Anthropic Claude 与 OpenAI GPT 走通用</text>
+  <text x="90" y="1062" font-size="29" fill="#a7a7a7">LLMClient，本地模型同样即插即用。</text>
+  <rect x="90" y="1108" width="140" height="8" rx="4" fill="#a72f42"/>
+</svg>

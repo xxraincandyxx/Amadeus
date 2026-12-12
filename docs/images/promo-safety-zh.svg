@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" font-family="-apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d1d"/>
+      <stop offset="1" stop-color="#111111"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.8" fill="#f0f0f0" opacity="0.04"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#a7a7a7"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#55c97a"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="1200" fill="url(#bgGrad)"/>
+  <rect width="900" height="1200" fill="url(#dotGrid)"/>
+  <g fill="none" stroke="#a72f42" stroke-opacity="0.10">
+    <circle cx="820" cy="120" r="90"/>
+    <circle cx="820" cy="120" r="160"/>
+  </g>
+
+  <g transform="translate(96,106)" stroke="#a72f42" fill="none">
+    <circle r="14" stroke-width="3"/>
+    <g stroke-width="3">
+      <line x1="0" y1="-7" x2="0" y2="-15"/>
+      <line x1="6.1" y1="3.5" x2="13" y2="7.5"/>
+      <line x1="-6.1" y1="3.5" x2="-13" y2="7.5"/>
+    </g>
+    <g fill="#a72f42" stroke="none">
+      <circle cx="0" cy="-19" r="4"/>
+      <circle cx="16.5" cy="9.5" r="4"/>
+      <circle cx="-16.5" cy="9.5" r="4"/>
+    </g>
+  </g>
+  <text x="140" y="116" font-size="28" font-weight="600" letter-spacing="3" fill="#a7a7a7">安全防护</text>
+
+  <rect x="350" y="240" width="200" height="60" rx="14" fill="#141414" stroke="#3a3a3a" stroke-dasharray="6 5"/>
+  <text x="450" y="278" font-size="26" fill="#a7a7a7" text-anchor="middle" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">tool call</text>
+
+  <line x1="450" y1="304" x2="450" y2="346" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <rect x="190" y="354" width="540" height="84" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="230" y="390" font-size="30" font-weight="600" fill="#f0f0f0">钩子（Hooks）</text>
+  <text x="230" y="422" font-size="22" fill="#949494">拦截、修改或阻止工具输入</text>
+
+  <line x1="450" y1="438" x2="450" y2="480" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <rect x="190" y="488" width="520" height="84" rx="16" fill="#a72f42" fill-opacity="0.10" stroke="#a72f42" stroke-width="2"/>
+  <text x="230" y="524" font-size="30" font-weight="600" fill="#f0f0f0">权限（Permissions）</text>
+  <text x="230" y="556" font-size="22" fill="#a7a7a7">ReadOnly · WorkspaceWrite · DangerFullAccess</text>
+
+  <line x1="450" y1="572" x2="450" y2="614" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <rect x="190" y="622" width="520" height="84" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="230" y="658" font-size="30" font-weight="600" fill="#f0f0f0">审批（Approvals）</text>
+  <text x="230" y="690" font-size="22" fill="#949494">Auto · Ask · Strict</text>
+
+  <line x1="450" y1="706" x2="450" y2="772" stroke="#55c97a" stroke-width="2.5" marker-end="url(#arrG)"/>
+  <circle cx="386" cy="812" r="8" fill="#55c97a"/>
+  <text x="412" y="820" font-size="24" fill="#a7a7a7">已批准 · 已执行</text>
+
+  <text x="90" y="950" font-size="56" font-weight="700" fill="#f0f0f0">三层安全门</text>
+  <text x="90" y="1020" font-size="29" fill="#a7a7a7">钩子拦截、权限硬断、审批确认——</text>
+  <text x="90" y="1062" font-size="29" fill="#a7a7a7">每一次工具调用都过三层关。</text>
+  <rect x="90" y="1108" width="140" height="8" rx="4" fill="#a72f42"/>
+</svg>

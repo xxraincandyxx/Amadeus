@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" font-family="-apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d1d"/>
+      <stop offset="1" stop-color="#111111"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.8" fill="#f0f0f0" opacity="0.04"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#a7a7a7"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="1200" fill="url(#bgGrad)"/>
+  <rect width="900" height="1200" fill="url(#dotGrid)"/>
+  <g fill="none" stroke="#a72f42" stroke-opacity="0.10">
+    <circle cx="820" cy="120" r="90"/>
+    <circle cx="820" cy="120" r="160"/>
+  </g>
+
+  <g transform="translate(96,106)" stroke="#a72f42" fill="none">
+    <circle r="14" stroke-width="3"/>
+    <g stroke-width="3">
+      <line x1="0" y1="-7" x2="0" y2="-15"/>
+      <line x1="6.1" y1="3.5" x2="13" y2="7.5"/>
+      <line x1="-6.1" y1="3.5" x2="-13" y2="7.5"/>
+    </g>
+    <g fill="#a72f42" stroke="none">
+      <circle cx="0" cy="-19" r="4"/>
+      <circle cx="16.5" cy="9.5" r="4"/>
+      <circle cx="-16.5" cy="9.5" r="4"/>
+    </g>
+  </g>
+  <text x="140" y="116" font-size="28" font-weight="600" letter-spacing="3" fill="#a7a7a7">FRONTENDS</text>
+
+  <rect x="140" y="250" width="280" height="72" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="280" y="295" font-size="28" fill="#f0f0f0" text-anchor="middle" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">TUI</text>
+  <rect x="480" y="250" width="280" height="72" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="620" y="295" font-size="28" fill="#f0f0f0" text-anchor="middle">macOS app</text>
+  <rect x="140" y="356" width="280" height="72" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="280" y="401" font-size="28" fill="#f0f0f0" text-anchor="middle" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">HTTP API</text>
+  <rect x="480" y="356" width="280" height="72" rx="16" fill="#202020" stroke="#3a3a3a"/>
+  <text x="620" y="401" font-size="28" fill="#f0f0f0" text-anchor="middle">Python SDK</text>
+
+  <line x1="280" y1="428" x2="380" y2="546" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="620" y1="428" x2="520" y2="546" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="280" y1="428" x2="430" y2="556" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)" opacity="0.6"/>
+  <line x1="620" y1="428" x2="470" y2="556" stroke="#a7a7a7" stroke-width="2.5" marker-end="url(#arr)" opacity="0.6"/>
+
+  <rect x="230" y="570" width="440" height="110" rx="18" fill="#a72f42" fill-opacity="0.10" stroke="#a72f42" stroke-width="2"/>
+  <text x="450" y="618" font-size="30" fill="#f0f0f0" text-anchor="middle" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">core runtime</text>
+  <text x="450" y="656" font-size="22" fill="#a7a7a7" text-anchor="middle">ReAct · tools · memory · orchestration</text>
+
+  <text x="90" y="950" font-size="56" font-weight="700" fill="#f0f0f0">One runtime, four ways</text>
+  <text x="90" y="1020" font-size="29" fill="#a7a7a7">Native macOS app, web workspace, terminal TUI,</text>
+  <text x="90" y="1062" font-size="29" fill="#a7a7a7">REST + SSE API and a Python SDK.</text>
+  <rect x="90" y="1108" width="140" height="8" rx="4" fill="#a72f42"/>
+</svg>

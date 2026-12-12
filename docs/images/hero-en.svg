@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1350" viewBox="0 0 2400 1350" font-family="-apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d1d"/>
+      <stop offset="1" stop-color="#111111"/>
+    </linearGradient>
+    <linearGradient id="panelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232323"/>
+      <stop offset="1" stop-color="#1a1a1a"/>
+    </linearGradient>
+    <radialGradient id="glowGrad" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#a72f42" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#a72f42" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dotGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.8" fill="#f0f0f0" opacity="0.04"/>
+    </pattern>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="36" stdDeviation="36" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#a7a7a7"/>
+    </marker>
+  </defs>
+
+  <rect width="2400" height="1350" fill="url(#bgGrad)"/>
+  <rect width="2400" height="1350" fill="url(#dotGrid)"/>
+
+  <g fill="none" stroke="#a72f42">
+    <circle cx="2080" cy="230" r="150" stroke-opacity="0.20"/>
+    <circle cx="2080" cy="230" r="290" stroke-opacity="0.12"/>
+    <circle cx="2080" cy="230" r="450" stroke-opacity="0.07"/>
+  </g>
+  <circle cx="2080" cy="230" r="450" fill="url(#glowGrad)"/>
+  <g fill="none" stroke="#a72f42" stroke-opacity="0.08">
+    <circle cx="120" cy="1240" r="180"/>
+    <circle cx="120" cy="1240" r="340"/>
+  </g>
+
+  <!-- badge -->
+  <rect x="150" y="296" width="680" height="64" rx="32" fill="#202020" stroke="#3a3a3a"/>
+  <g transform="translate(186,328)" stroke="#a72f42" fill="none">
+    <circle r="14" stroke-width="3"/>
+    <g stroke-width="3">
+      <line x1="0" y1="-7" x2="0" y2="-15"/>
+      <line x1="6.1" y1="3.5" x2="13" y2="7.5"/>
+      <line x1="-6.1" y1="3.5" x2="-13" y2="7.5"/>
+    </g>
+    <g fill="#a72f42" stroke="none">
+      <circle cx="0" cy="-19" r="4"/>
+      <circle cx="16.5" cy="9.5" r="4"/>
+      <circle cx="-16.5" cy="9.5" r="4"/>
+    </g>
+  </g>
+  <text x="220" y="338" font-size="24" font-weight="600" letter-spacing="2" fill="#a7a7a7">MULTI-PROVIDER AGENT FRAMEWORK · RUST</text>
+
+  <!-- wordmark -->
+  <text x="144" y="560" font-size="200" font-weight="700" letter-spacing="-3" fill="#f0f0f0">Amadeus</text>
+
+  <!-- tagline -->
+  <text x="150" y="636" font-size="36" fill="#f0f0f0">A composable, multi-provider AI agent framework in Rust.</text>
+  <text x="150" y="686" font-size="36" fill="#a7a7a7">Typed workflows · ReAct loop · tiered memory · RAG</text>
+
+  <!-- feature chips -->
+  <g font-size="26" fill="#f0f0f0">
+    <rect x="150" y="756" width="440" height="58" rx="29" fill="#202020" stroke="#3a3a3a"/>
+    <circle cx="184" cy="785" r="5" fill="#a72f42"/>
+    <text x="204" y="794">Four frontends, one runtime</text>
+    <rect x="610" y="756" width="440" height="58" rx="29" fill="#202020" stroke="#3a3a3a"/>
+    <circle cx="644" cy="785" r="5" fill="#a72f42"/>
+    <text x="664" y="794">Claude · GPT · local models</text>
+    <rect x="150" y="832" width="380" height="58" rx="29" fill="#202020" stroke="#3a3a3a"/>
+    <circle cx="184" cy="861" r="5" fill="#a72f42"/>
+    <text x="204" y="870">Three-layer safety gate</text>
+    <rect x="550" y="832" width="340" height="58" rx="29" fill="#202020" stroke="#3a3a3a"/>
+    <circle cx="584" cy="861" r="5" fill="#a72f42"/>
+    <text x="604" y="870">Tiered memory + RAG</text>
+  </g>
+
+  <!-- terminal window -->
+  <g filter="url(#lift)">
+    <rect x="1240" y="280" width="1010" height="800" rx="24" fill="#202020"/>
+    <rect x="1240" y="344" width="1010" height="736" rx="24" fill="#141414"/>
+    <rect x="1240" y="280" width="1010" height="64" rx="24" fill="#202020"/>
+    <rect x="1240" y="320" width="1010" height="24" fill="#202020"/>
+    <line x1="1240" y1="344" x2="2250" y2="344" stroke="#3a3a3a"/>
+  </g>
+  <circle cx="1288" cy="312" r="9" fill="#ec6b6b"/>
+  <circle cx="1320" cy="312" r="9" fill="#d9a441"/>
+  <circle cx="1352" cy="312" r="9" fill="#55c97a"/>
+  <text x="1745" y="321" font-size="22" fill="#a7a7a7" text-anchor="middle" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">amadeus · session</text>
+
+  <!-- user turn -->
+  <text x="1290" y="446" font-size="26" fill="#a72f42" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">▸</text>
+  <text x="1322" y="446" font-size="26" fill="#f0f0f0" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">add streaming retries to the agent loop</text>
+
+  <!-- assistant streaming bars -->
+  <rect x="1322" y="474" width="620" height="14" rx="7" fill="#2e2e2e"/>
+  <rect x="1322" y="502" width="540" height="14" rx="7" fill="#2e2e2e"/>
+
+  <!-- tool group panel -->
+  <rect x="1290" y="546" width="920" height="196" rx="14" fill="#1b1b1b" stroke="#2a2a2a"/>
+  <text x="1322" y="588" font-size="20" letter-spacing="2" fill="#949494" font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace">TOOL GROUP · 3 CALLS</text>
+  <g font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace" font-size="24" fill="#f0f0f0">
+    <text x="1322" y="634">bash</text>
+    <rect x="1420" y="618" width="560" height="12" rx="6" fill="#262626"/>
+    <circle cx="2096" cy="624" r="7" fill="#55c97a"/>
+    <text x="2118" y="632" font-size="20" fill="#a7a7a7">0.4s</text>
+    <text x="1322" y="678">grep</text>
+    <rect x="1420" y="662" width="560" height="12" rx="6" fill="#262626"/>
+    <circle cx="2096" cy="668" r="7" fill="#55c97a"/>
+    <text x="2118" y="676" font-size="20" fill="#a7a7a7">0.1s</text>
+    <text x="1322" y="722">edit_file</text>
+    <rect x="1420" y="706" width="560" height="12" rx="6" fill="#262626"/>
+    <circle cx="2096" cy="712" r="7" fill="#55c97a"/>
+    <text x="2118" y="720" font-size="20" fill="#a7a7a7">1.2s</text>
+  </g>
+
+  <!-- approval chip -->
+  <rect x="1290" y="776" width="560" height="72" rx="16" fill="#a72f42" fill-opacity="0.12" stroke="#a72f42" stroke-width="1.5"/>
+  <text x="1322" y="820" font-size="26" fill="#f0f0f0">Approve bash command?</text>
+  <rect x="1600" y="788" width="110" height="48" rx="10" fill="#a72f42"/>
+  <text x="1655" y="820" font-size="24" fill="#ffffff" text-anchor="middle">Allow</text>
+  <rect x="1726" y="788" width="110" height="48" rx="10" fill="#202020" stroke="#3a3a3a"/>
+  <text x="1781" y="820" font-size="24" fill="#f0f0f0" text-anchor="middle">Deny</text>
+
+  <!-- footer -->
+  <g font-family="'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace" font-size="20">
+    <text x="1290" y="946" fill="#949494">context</text>
+    <rect x="1382" y="932" width="260" height="10" rx="5" fill="#262626"/>
+    <rect x="1382" y="932" width="109" height="10" rx="5" fill="#a72f42"/>
+    <text x="1662" y="946" fill="#a7a7a7">42%</text>
+    <text x="2210" y="946" fill="#a7a7a7" text-anchor="end">claude-sonnet-4-5</text>
+  </g>
+</svg>

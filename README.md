@@ -1,39 +1,47 @@
-<div align="center">
+<p align="center">
+  <img src="docs/images/hero-en.svg" alt="Amadeus — a composable, multi-provider AI agent framework in Rust" width="100%">
+</p>
 
-English · [简体中文](README.zh-CN.md)
+<h1 align="center">Amadeus</h1>
 
-# Amadeus
+<p align="center">
+  A composable, multi-provider AI agent framework in Rust —<br>
+  <b>typed workflows · ReAct loop · tiered memory · RAG</b> behind a native macOS app, TUI, and REST API.
+</p>
 
-**A composable, multi-provider AI agent framework in Rust.**
+<p align="center">
+  <a href="https://github.com/xxraincandyxx/Amadeus/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/xxraincandyxx/Amadeus/ci.yml?branch=master&style=flat-square&label=CI"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+  <a href="https://www.rust-lang.org"><img alt="Rust" src="https://img.shields.io/badge/rust-stable-orange?style=flat-square"></a>
+  <img alt="macOS · Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-211e18?style=flat-square">
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square"></a>
+</p>
 
-Typed workflows · ReAct agent loop · tiered memory · RAG · native macOS app, TUI, and REST API
+<p align="center">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-[![CI](https://github.com/xxraincandyxx/Amadeus/actions/workflows/ci.yml/badge.svg)](https://github.com/xxraincandyxx/Amadeus/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/rust-1.70%2B-orange.svg)](https://www.rust-lang.org)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)](#)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+<p align="center">
+  <a href="#what-it-does">What it does</a> · <a href="#preview">Preview</a> · <a href="#quickstart">Quickstart</a> · <a href="#architecture">Architecture</a> · <a href="#tiered-memory">Memory</a> · <a href="#frontends">Frontends</a> · <a href="#documentation">Docs</a>
+</p>
 
-[Quickstart](#quickstart) · [Architecture](#architecture) · [Memory](#tiered-memory) · [Web & macOS](#web-workspace--macos-app) · [HTTP API](#http-api) · [Python SDK](#python-sdk) · [TUI](#tui) · [Docs](#documentation)
+<p align="center">
+  <img src="docs/images/promo-frontends.svg" width="23.5%" alt="One runtime, four ways — desktop app, TUI, HTTP API, Python SDK">
+  <img src="docs/images/promo-providers.svg" width="23.5%" alt="One trait, every model — Anthropic Claude and OpenAI GPT behind LLMClient">
+  <img src="docs/images/promo-safety.svg" width="23.5%" alt="Three-layer safety gate — hooks, permissions, approvals">
+  <img src="docs/images/promo-memory.svg" width="23.5%" alt="Memory that survives — tiered memory plus a RAG vector store">
+</p>
 
-</div>
+## What it does
 
----
-
-## Highlights
-
-- **Native macOS desktop app (primary client)** — a native webview workspace with a supervised embedded server: live sessions, tools, approvals, and checkpoints.
-- **Composable agent architectures** — typed async workflows and multiple configurable agents in one registry; models and tools are injected resources.
-- **Multi-provider LLMs** — Anthropic Claude and OpenAI GPT behind a generic `LLMClient` trait.
+- **Drive it four ways** — native macOS app, browser workspace, terminal TUI, REST + SSE API, and a Python SDK, all on one shared runtime.
+- **Multi-provider LLMs** — Anthropic Claude and OpenAI GPT behind a generic `LLMClient` trait; local models via any OpenAI-compatible server.
 - **ReAct agent loop** — streaming turns with tool execution, context compaction, and retryable errors.
-- **Extensible tool system** — shell, files, search, and web built in; custom tools via the `Tool` trait; MCP integration.
-- **Three-layer safety** — hooks, permission modes, and Auto / Ask / Strict approval.
-- **Multi-agent orchestration** — distinct agent profiles, capability-based routing, priority task queue.
-- **Tiered memory + RAG** — short/mid/long-term memory plus a persistent vector store with pluggable embeddings (see [Tiered memory](#tiered-memory)).
-- **HTTP API** — Axum REST + SSE, 30+ endpoints; the shared backend every client talks to.
-- **Interactive TUI (secondary client)** — inline ratatui UI with approvals, 12 themes, and conversation export.
-- **Telemetry** — structured event recording with pluggable sinks.
-- **Session management** — persistence, restore, checkpoints with rewind, Markdown/JSON export.
+- **Composable architectures** — typed async workflows and multi-agent orchestration with capability-based routing and a priority task queue.
+- **Three-layer safety** — hooks, permission modes, and Auto / Ask / Strict approvals on every tool call.
+- **Tiered memory + RAG** — short/mid/long-term memory with a compaction hand-off, plus a persistent vector store (see [Tiered memory](#tiered-memory)).
+- **Extensible tools** — shell, files, search, and web built in; custom tools via the `Tool` trait; MCP integration.
+- **Sessions & checkpoints** — persistence, restore, rewind, and Markdown/JSON export; structured telemetry with pluggable sinks.
 
 ## Preview
 
@@ -58,7 +66,7 @@ Typed workflows · ReAct agent loop · tiered memory · RAG · native macOS app,
 
 ### Prerequisites
 
-- Rust 1.70 or later
+- Rust (stable) and Cargo
 - An API key from Anthropic or OpenAI — or a local model (see [Run a local model](#run-a-local-model-no-api-key))
 
 ### Setup
@@ -95,6 +103,12 @@ npm run desktop:build
 The app starts and supervises its own server on port 3000; if a server already
 owns that port it reuses it. See [docs/MACOS_APP.md](docs/MACOS_APP.md).
 
+### Interactive terminal UI
+
+```bash
+cargo run --features full
+```
+
 ### HTTP API server
 
 ```bash
@@ -103,12 +117,6 @@ cargo run --features full -- --server
 
 # Custom port
 cargo run --features full -- --server 8080
-```
-
-### Interactive terminal UI (secondary)
-
-```bash
-cargo run --features full
 ```
 
 ### Run a local model (no API key)
@@ -302,7 +310,7 @@ See [`python-sdk/README.md`](python-sdk/README.md) for installation and the full
   <strong>Interactive TUI</strong> — streaming ReAct turn with tool groups and a status footer
 </p>
 
-The terminal UI is an inline-mode application that sits at the bottom of your terminal with scrollable conversation history above.
+The terminal UI is an inline-mode application that sits at the bottom of your terminal with scrollable conversation history above. Press <kbd>Ctrl+C</kbd> twice to exit.
 
 <details>
 <summary><strong>Layout, key bindings, and commands</strong></summary>
@@ -319,6 +327,7 @@ The terminal UI is an inline-mode application that sits at the bottom of your te
 | Key | Action |
 |-----|--------|
 | `Enter` | Submit prompt |
+| `Ctrl+C` ×2 | Exit (first press shows a hint) |
 | `Ctrl+T` | Cycle themes (12 built-in) |
 | `Shift+B` | Toggle file explorer |
 | `Alt+S` | Toggle skill browser |
@@ -328,6 +337,13 @@ The terminal UI is an inline-mode application that sits at the bottom of your te
 **Slash commands** include `/compact`, `/context`, `/hooks`, `/language`, `/rewind`. Conversation export to Markdown or JSON includes full session metadata, a config snapshot, a context report, and statistics.
 
 </details>
+
+## Media assets
+
+The hero and the promo cards in this README are hand-maintained SVGs — see
+[`docs/images/`](docs/images/). They use the product palette from
+[`docs/WEB_DESIGN_SYSTEM.md`](docs/WEB_DESIGN_SYSTEM.md) (`#171717` canvas,
+`#a72f42` accent) and the ring-and-three-branch roundel product mark.
 
 ## Documentation
 
